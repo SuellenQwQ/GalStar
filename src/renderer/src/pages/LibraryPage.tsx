@@ -4,6 +4,7 @@ import {
   Clock,
   FolderArchive,
   FolderPlus,
+  FolderSearch,
   LayoutGrid,
   List,
   Loader2,
@@ -12,9 +13,10 @@ import {
   Search,
   Sparkles
 } from 'lucide-react'
-import type { Game, GameStatus } from '../../../shared/types'
+import type { Game, GameStatus, ScanRootResult } from '../../../shared/types'
 import { useAppStore } from '../store/useAppStore'
 import { GameCover } from '../components/GameCover'
+import { BatchScanModal } from '../components/BatchScanModal'
 import { GAME_STATUS_LABELS, formatDuration } from '../utils/format'
 import { errMsg } from '../utils/errors'
 
@@ -37,6 +39,8 @@ export function LibraryPage() {
   const [addingWant, setAddingWant] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [batchMatching, setBatchMatching] = useState(false)
+  const [scanningRoot, setScanningRoot] = useState(false)
+  const [scanResult, setScanResult] = useState<ScanRootResult | null>(null)
 
   const missingCoverCount = useMemo(
     () => games.filter((g) => !g.coverPath).length,
@@ -85,6 +89,21 @@ export function LibraryPage() {
       }
     } catch (err) {
       showToast(errMsg(err), 'error')
+    }
+  }
+
+  const handleScanRootDir = async () => {
+    if (scanningRoot) return
+    setScanningRoot(true)
+    try {
+      const res = await window.galstar.scanLocalRootDir()
+      if (res) {
+        setScanResult(res)
+      }
+    } catch (err) {
+      showToast(errMsg(err), 'error')
+    } finally {
+      setScanningRoot(false)
     }
   }
 
@@ -180,11 +199,24 @@ export function LibraryPage() {
             </button>
           )}
           <button
+            onClick={() => void handleScanRootDir()}
+            disabled={scanningRoot}
+            className="flex items-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-60"
+            title="选择游戏总目录，纯本地离线按引擎指纹批量筛选 Galgame"
+          >
+            {scanningRoot ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FolderSearch className="h-3.5 w-3.5" />
+            )}
+            <span>{scanningRoot ? '扫描中...' : '批量扫描目录'}</span>
+          </button>
+          <button
             onClick={() => void handleImportDir()}
             className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-500"
           >
             <FolderPlus className="h-3.5 w-3.5" />
-            <span>导入本地游戏目录</span>
+            <span>导入单个目录</span>
           </button>
           <button
             onClick={() => void handleImportArchive()}
@@ -421,6 +453,14 @@ export function LibraryPage() {
           </div>
         )}
       </div>
+
+      {scanResult && (
+        <BatchScanModal
+          initialResult={scanResult}
+          onClose={() => setScanResult(null)}
+          onImported={() => void refreshGames()}
+        />
+      )}
     </div>
   )
 }

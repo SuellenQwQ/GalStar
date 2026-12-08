@@ -1,6 +1,6 @@
 {
   "name": "galstar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "GalStar - Galgame 插件化资源中转下载器与启动器",
   "main": "./out/main/index.js",
   "author": "GalStar",

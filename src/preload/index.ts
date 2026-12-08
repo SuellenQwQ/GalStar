@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type {
   AppSettings,
   AutoMatchDoneEvent,
+  BatchImportItem,
   CreateDownloadTaskInput,
   CreateGameInput,
   DownloadProgressEvent,
@@ -28,6 +29,9 @@ const api: GalStarApi = {
   updateGame: (id: string, input: UpdateGameInput) => ipcRenderer.invoke('games:update', id, input),
   deleteGame: (id: string) => ipcRenderer.invoke('games:delete', id),
   importLocalGameDir: (dirPath?: string) => ipcRenderer.invoke('games:importDir', dirPath),
+  scanLocalRootDir: (rootDir?: string) => ipcRenderer.invoke('games:scanRootDir', rootDir),
+  batchImportGames: (items: BatchImportItem[], autoMatchMetadata = true) =>
+    ipcRenderer.invoke('games:batchImport', items, autoMatchMetadata),
   detectExes: (dirPath: string, titleHint?: string) =>
     ipcRenderer.invoke('games:detectExes', dirPath, titleHint),
 

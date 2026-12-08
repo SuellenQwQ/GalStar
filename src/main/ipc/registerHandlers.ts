@@ -7,11 +7,14 @@ import type { MetadataService } from '../services/metadataService'
 import type { LauncherService } from '../services/launcherService'
 import type { SaveService } from '../services/saveService'
 import { detectExecutables } from '../utils/exeDetect'
+import { scanLocalRootDirectory } from '../utils/galScanner'
 import { detectLeProcPath, resolveSevenZipBinary } from '../utils/toolPaths'
 import type {
   AppSettings,
+  BatchImportItem,
   CreateDownloadTaskInput,
   CreateGameInput,
+  Game,
   MetadataCandidate,
   UpdateGameInput
 } from '../../shared/types'
@@ -147,6 +150,89 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
 
   ipcMain.handle('games:detectExes', (_e, dirPath: string, titleHint?: string) =>
     detectExecutables(dirPath, titleHint)
+  )
+
+  ipcMain.handle('games:scanRootDir', async (_e, rootDir?: string) => {
+    let targetDir = rootDir
+    if (!targetDir) {
+      const res = await dialog.showOpenDialog({
+        title: '选择要批量扫描的游戏总目录',
+        properties: ['openDirectory']
+      })
+      if (res.canceled || res.filePaths.length === 0) return null
+      targetDir = res.filePaths[0]
+    }
+    const existing = db.listGames()
+    const candidates = scanLocalRootDirectory(targetDir, existing)
+    return { rootDir: targetDir, candidates }
+  })
+
+  ipcMain.handle(
+    'games:batchImport',
+    async (_e, items: BatchImportItem[], autoMatchMetadata = true) => {
+      const existing = db.listGames()
+      const existingDirs = new Set(
+        existing
+          .map((g) => (g.installDir ? path.resolve(g.installDir).toLowerCase() : null))
+          .filter((p): p is string => Boolean(p))
+      )
+      const existingExes = new Set(
+        existing
+          .map((g) => (g.exePath ? path.resolve(g.exePath).toLowerCase() : null))
+          .filter((p): p is string => Boolean(p))
+      )
+
+      const imported: Game[] = []
+      let skipped = 0
+
+      for (const item of items) {
+        const dirKey = path.resolve(item.installDir).toLowerCase()
+        const exeKey = item.exePath ? path.resolve(item.exePath).toLowerCase() : null
+        if (existingDirs.has(dirKey) || (exeKey && existingExes.has(exeKey))) {
+          skipped += 1
+          continue
+        }
+        const created = db.createGame({
+          title: item.title.trim() || path.basename(item.installDir),
+          status: 'want',
+          installDir: item.installDir,
+          exePath: item.exePath
+        })
+        existingDirs.add(dirKey)
+        if (exeKey) existingExes.add(exeKey)
+        imported.push(created)
+      }
+
+      if (imported.length > 0) {
+        broadcast('games:updated')
+      }
+
+      if (autoMatchMetadata && imported.length > 0) {
+        void (async () => {
+          let matchedCount = 0
+          for (const g of imported) {
+            try {
+              const res = await metadataService.autoMatchGame(g.id)
+              if (res.matched) {
+                matchedCount += 1
+                broadcast('games:updated')
+              }
+            } catch {
+              // continue batch on single-game failure
+            }
+            await new Promise((r) => setTimeout(r, 350))
+          }
+          broadcast('metadata:autoMatchDone', {
+            gameId: imported[0].id,
+            matched: matchedCount > 0,
+            title: `${imported.length} 部游戏`,
+            message: `批量识别完成：已为 ${matchedCount} / ${imported.length} 部新导入游戏同步封面与资料`
+          })
+        })()
+      }
+
+      return { imported, skipped }
+    }
   )
 
   // ==================== Launcher ====================

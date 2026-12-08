@@ -269,6 +269,40 @@ export interface ExeCandidate {
   score: number
 }
 
+export type EngineCategory = 'galgame' | 'generic' | 'unknown'
+export type ScanConfidence = 'high' | 'medium' | 'low'
+
+export interface ScannedGameCandidate {
+  id: string
+  title: string
+  installDir: string
+  relativeDir: string
+  exePath: string | null
+  exeName: string | null
+  engine: string | null
+  category: EngineCategory
+  confidence: ScanConfidence
+  reasons: string[]
+  alreadyImported: boolean
+  recommended: boolean
+}
+
+export interface ScanRootResult {
+  rootDir: string
+  candidates: ScannedGameCandidate[]
+}
+
+export interface BatchImportItem {
+  title: string
+  installDir: string
+  exePath: string | null
+}
+
+export interface BatchImportResult {
+  imported: Game[]
+  skipped: number
+}
+
 export interface RunningGameState {
   gameId: string
   startedAt: string
@@ -290,6 +324,8 @@ export interface GalStarApi {
   updateGame: (id: string, input: UpdateGameInput) => Promise<Game>
   deleteGame: (id: string) => Promise<void>
   importLocalGameDir: (dirPath?: string) => Promise<Game | null>
+  scanLocalRootDir: (rootDir?: string) => Promise<ScanRootResult | null>
+  batchImportGames: (items: BatchImportItem[], autoMatchMetadata?: boolean) => Promise<BatchImportResult>
   detectExes: (dirPath: string, titleHint?: string) => Promise<ExeCandidate[]>
 
   // Launcher & Sessions
