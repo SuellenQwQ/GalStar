@@ -10,6 +10,7 @@ import type {
   GameStoppedEvent,
   MetadataCandidate,
   RunningGameState,
+  ThemeMode,
   UpdateGameInput
 } from '../shared/types'
 
@@ -86,6 +87,7 @@ const api: GalStarApi = {
   // Settings & System
   getSettings: () => ipcRenderer.invoke('settings:get'),
   updateSettings: (patch: Partial<AppSettings>) => ipcRenderer.invoke('settings:update', patch),
+  setWindowTheme: (theme: ThemeMode) => ipcRenderer.invoke('system:setWindowTheme', theme),
   pickDirectory: (title?: string) => ipcRenderer.invoke('system:pickDirectory', title),
   pickFile: (title?: string, filters?: Array<{ name: string; extensions: string[] }>) =>
     ipcRenderer.invoke('system:pickFile', title, filters),

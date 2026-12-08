@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Save, Settings } from 'lucide-react'
-import type { AppSettings } from '../../../shared/types'
+import { Monitor, Moon, Save, Settings, Sun } from 'lucide-react'
+import type { AppSettings, ThemeMode } from '../../../shared/types'
 import { useAppStore } from '../store/useAppStore'
 import { errMsg } from '../utils/errors'
 
 export function SettingsPage() {
   const settings = useAppStore((s) => s.settings)
+  const themeMode = useAppStore((s) => s.themeMode)
+  const setTheme = useAppStore((s) => s.setTheme)
   const refreshSettings = useAppStore((s) => s.refreshSettings)
   const showToast = useAppStore((s) => s.showToast)
 
@@ -74,6 +76,51 @@ export function SettingsPage() {
 
       <div className="flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-4xl space-y-5 p-6 pb-12">
+        {/* Theme Appearance */}
+        <section className="glass-card space-y-3 rounded-2xl p-5">
+          <div>
+            <h2 className="text-sm font-semibold text-white">外观主题</h2>
+            <p className="mt-0.5 text-xs text-slate-400">
+              实时切换暗色模式、亮色模式或自动跟随 Windows 系统主题（左侧导航栏底部也可一键切换）
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(
+              [
+                { mode: 'light' as ThemeMode, title: '亮色模式', desc: '清爽明亮毛玻璃风格', icon: Sun },
+                { mode: 'dark' as ThemeMode, title: '暗色模式', desc: '沉浸深邃夜间护眼风格', icon: Moon },
+                { mode: 'system' as ThemeMode, title: '跟随系统', desc: '自动同步 Windows 明暗设置', icon: Monitor }
+              ]
+            ).map((opt) => {
+              const Icon = opt.icon
+              const active = themeMode === opt.mode
+              return (
+                <button
+                  key={opt.mode}
+                  type="button"
+                  onClick={() => {
+                    setForm({ ...form, theme: opt.mode })
+                    void setTheme(opt.mode)
+                  }}
+                  className={`flex items-center gap-3 rounded-xl p-3.5 text-left transition ${
+                    active
+                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+                      : 'bg-white/5 text-slate-200 ring-1 ring-black/5 hover:bg-white/10 dark:ring-white/10'
+                  }`}
+                >
+                  <Icon className="h-5 w-5 shrink-0" />
+                  <div>
+                    <div className="text-xs font-semibold">{opt.title}</div>
+                    <div className={`mt-0.5 text-[11px] ${active ? 'keep-light text-indigo-100' : 'text-slate-400'}`}>
+                      {opt.desc}
+                    </div>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
         {/* Directories */}
         <section className="glass-card space-y-3 rounded-2xl p-5">
           <h2 className="text-sm font-semibold text-white">路径配置</h2>

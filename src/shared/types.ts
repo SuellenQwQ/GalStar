@@ -208,7 +208,10 @@ export interface SaveDirCandidate {
   fileCount: number
 }
 
+export type ThemeMode = 'dark' | 'light' | 'system'
+
 export interface AppSettings {
+  theme?: ThemeMode
   downloadDir: string
   libraryDir: string
   sevenZipPath: string
@@ -371,6 +374,7 @@ export interface GalStarApi {
   // Settings & System
   getSettings: () => Promise<AppSettings>
   updateSettings: (patch: Partial<AppSettings>) => Promise<AppSettings>
+  setWindowTheme: (theme: ThemeMode) => Promise<void>
   pickDirectory: (title?: string) => Promise<string | null>
   pickFile: (title?: string, filters?: Array<{ name: string; extensions: string[] }>) => Promise<string | null>
   openExternal: (url: string) => Promise<void>

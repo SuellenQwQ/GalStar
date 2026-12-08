@@ -16,6 +16,7 @@ import type {
   CreateGameInput,
   Game,
   MetadataCandidate,
+  ThemeMode,
   UpdateGameInput
 } from '../../shared/types'
 
@@ -27,6 +28,7 @@ export interface ServicesContext {
   launcherService: LauncherService
   saveService: SaveService
   getDefaultSettings: () => AppSettings
+  applyWindowTheme?: (mode: ThemeMode) => void
 }
 
 function broadcast(channel: string, ...args: unknown[]): void {
@@ -45,7 +47,8 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
     metadataService,
     launcherService,
     saveService,
-    getDefaultSettings
+    getDefaultSettings,
+    applyWindowTheme
   } = ctx
 
   // Service event forwarding
@@ -381,9 +384,16 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
       leProcPath: s.leProcPath || detectLeProcPath()
     }
   })
-  ipcMain.handle('settings:update', (_e, patch: Partial<AppSettings>) =>
-    db.updateSettings(patch, getDefaultSettings())
-  )
+  ipcMain.handle('settings:update', (_e, patch: Partial<AppSettings>) => {
+    const updated = db.updateSettings(patch, getDefaultSettings())
+    if (patch.theme && applyWindowTheme) {
+      applyWindowTheme(patch.theme)
+    }
+    return updated
+  })
+  ipcMain.handle('system:setWindowTheme', (_e, mode: ThemeMode) => {
+    applyWindowTheme?.(mode)
+  })
 
   ipcMain.handle('system:pickDirectory', async (_e, title?: string) => {
     const res = await dialog.showOpenDialog({

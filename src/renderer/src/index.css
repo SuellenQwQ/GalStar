@@ -1,6 +1,15 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html.light {
+    color-scheme: light;
+  }
+
   body {
     font-family: "Inter", "Microsoft YaHei UI", "PingFang SC", system-ui, -apple-system, sans-serif;
     background: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 40%),
@@ -8,6 +17,14 @@
       #0b0e17;
     color: #f1f5f9;
     overflow: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  html.light body {
+    background: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.11), transparent 42%),
+      radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.08), transparent 44%),
+      #f4f6fb;
+    color: #0f172a;
   }
 
   ::-webkit-scrollbar {
@@ -17,12 +34,21 @@
   ::-webkit-scrollbar-track {
     background: rgba(15, 23, 42, 0.4);
   }
+  html.light ::-webkit-scrollbar-track {
+    background: rgba(226, 232, 240, 0.55);
+  }
   ::-webkit-scrollbar-thumb {
     background: rgba(148, 163, 184, 0.25);
     border-radius: 9999px;
   }
+  html.light ::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.32);
+  }
   ::-webkit-scrollbar-thumb:hover {
     background: rgba(148, 163, 184, 0.45);
+  }
+  html.light ::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.5);
   }
 }
 
@@ -32,10 +58,137 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+html.light .glass-panel {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
+}
+
 .glass-card {
   background: rgba(30, 41, 59, 0.45);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+html.light .glass-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+}
+
+/* Light-mode surface, border, and typography adaptations */
+html.light .text-white:not(.keep-white):not([class*="bg-indigo-600"]):not([class*="bg-indigo-500"]):not([class*="bg-violet-600"]):not([class*="bg-emerald-600"]):not([class*="bg-emerald-500"]):not([class*="bg-amber-600"]):not([class*="bg-rose-600"]):not([class*="from-indigo-"]) {
+  color: #0f172a;
+}
+
+html.light .hover\:text-white:hover {
+  color: #0f172a;
+}
+
+html.light .text-slate-100:not(.keep-light) {
+  color: #0f172a;
+}
+
+html.light .text-slate-200:not(.keep-light) {
+  color: #1e293b;
+}
+
+html.light .hover\:text-slate-200:hover {
+  color: #0f172a;
+}
+
+html.light .text-slate-300:not(.keep-light) {
+  color: #334155;
+}
+
+html.light .text-slate-400:not(.keep-light) {
+  color: #64748b;
+}
+
+html.light .text-slate-500:not(.keep-light) {
+  color: #64748b;
+}
+
+html.light :is(input, select, textarea)[class*="bg-slate-9"] {
+  background-color: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+html.light :is(input, textarea)::placeholder {
+  color: #94a3b8;
+}
+
+html.light :is(div, section, pre, label, button)[class*="bg-slate-9"] {
+  background-color: rgba(241, 245, 249, 0.9);
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+html.light .bg-slate-800 {
+  background-color: #e2e8f0;
+}
+
+html.light .border-white\/10 {
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+html.light .border-white\/15,
+html.light .hover\:border-white\/15:hover {
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+html.light .bg-white\/5,
+html.light .hover\:bg-white\/5:hover {
+  background-color: rgba(15, 23, 42, 0.045);
+}
+
+html.light .bg-white\/10,
+html.light .hover\:bg-white\/10:hover {
+  background-color: rgba(15, 23, 42, 0.065);
+}
+
+html.light .bg-white\/15,
+html.light .hover\:bg-white\/15:hover {
+  background-color: rgba(15, 23, 42, 0.11);
+}
+
+html.light :is(.text-indigo-300, .text-indigo-200) {
+  color: #4338ca;
+}
+
+html.light .hover\:text-indigo-200:hover {
+  color: #3730a3;
+}
+
+html.light .text-emerald-300 {
+  color: #047857;
+}
+
+html.light :is(.text-amber-300, .text-amber-200) {
+  color: #b45309;
+}
+
+html.light .text-rose-300:not(.keep-light),
+html.light .hover\:text-rose-300:hover {
+  color: #be123c;
+}
+
+html.light .text-pink-300 {
+  color: #be185d;
+}
+
+html.light .text-sky-300 {
+  color: #0369a1;
+}
+
+html.light .text-cyan-300 {
+  color: #0e7490;
+}
+
+html.light :is(.bg-black\/70, .bg-black\/75) {
+  background-color: rgba(15, 23, 42, 0.35);
 }
 
 .app-drag {

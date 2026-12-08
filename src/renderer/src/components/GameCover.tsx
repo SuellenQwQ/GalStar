@@ -15,9 +15,9 @@ export function GameCover({ game, nsfwBlur, className = '' }: GameCoverProps) {
   if (!url) {
     return (
       <div
-        className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-indigo-900/70 via-slate-900 to-fuchsia-900/50 ${className}`}
+        className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-indigo-200 via-violet-100 to-pink-200 dark:from-indigo-900/70 dark:via-slate-900 dark:to-fuchsia-900/50 ${className}`}
       >
-        <span className="select-none text-4xl font-bold tracking-wider text-white/30">
+        <span className="select-none text-4xl font-bold tracking-wider text-indigo-700/35 dark:text-white/30">
           {initial}
         </span>
       </div>
@@ -25,7 +25,7 @@ export function GameCover({ game, nsfwBlur, className = '' }: GameCoverProps) {
   }
 
   return (
-    <div className={`relative overflow-hidden bg-slate-900 ${className}`}>
+    <div className={`relative overflow-hidden bg-slate-200 dark:bg-slate-900 ${className}`}>
       <img
         src={url}
         alt={game.title}
@@ -35,7 +35,7 @@ export function GameCover({ game, nsfwBlur, className = '' }: GameCoverProps) {
         }`}
       />
       {shouldBlur && (
-        <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-rose-300">
+        <span className="keep-light pointer-events-none absolute bottom-2 right-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-rose-300">
           NSFW
         </span>
       )}

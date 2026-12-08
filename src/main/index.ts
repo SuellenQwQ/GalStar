@@ -1,7 +1,7 @@
 import path from 'node:path'
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, net, protocol } from 'electron'
+import { app, BrowserWindow, nativeTheme, net, protocol } from 'electron'
 import { GalStarDatabase } from './db/database'
 import { SourceService } from './services/sourceService'
 import { MetadataService } from './services/metadataService'
@@ -10,7 +10,7 @@ import { DownloadService } from './services/downloadService'
 import { SaveService } from './services/saveService'
 import { LauncherService } from './services/launcherService'
 import { registerIpcHandlers } from './ipc/registerHandlers'
-import type { AppSettings } from '../shared/types'
+import type { AppSettings, ThemeMode } from '../shared/types'
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -52,8 +52,38 @@ function resolveAppIconPath(): string | undefined {
   return fs.existsSync(candidate) ? candidate : undefined
 }
 
+let currentThemeMode: ThemeMode = 'dark'
+
+export function resolveIsDark(mode: ThemeMode): boolean {
+  if (mode === 'system') return nativeTheme.shouldUseDarkColors
+  return mode === 'dark'
+}
+
+export function applyWindowTheme(mode: ThemeMode): void {
+  currentThemeMode = mode
+  nativeTheme.themeSource = mode
+  const isDark = resolveIsDark(mode)
+  const bgColor = isDark ? '#0b0e17' : '#f4f6fb'
+  const symbolColor = isDark ? '#94a3b8' : '#334155'
+
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (win.isDestroyed()) continue
+    try {
+      win.setBackgroundColor(bgColor)
+      win.setTitleBarOverlay({
+        color: '#00000000',
+        symbolColor,
+        height: 40
+      })
+    } catch {
+      // ignore if platform does not support titleBarOverlay
+    }
+  }
+}
+
 function getDefaultSettings(): AppSettings {
   return {
+    theme: 'dark',
     downloadDir: path.join(app.getPath('downloads'), 'GalStar'),
     libraryDir: path.join(app.getPath('documents'), 'GalStarGames'),
     sevenZipPath: '',
@@ -69,20 +99,23 @@ function getDefaultSettings(): AppSettings {
   }
 }
 
-function createWindow(): BrowserWindow {
+function createWindow(initialTheme: ThemeMode = 'dark'): BrowserWindow {
+  currentThemeMode = initialTheme
+  nativeTheme.themeSource = initialTheme
+  const isDark = resolveIsDark(initialTheme)
   const iconPath = resolveAppIconPath()
   const win = new BrowserWindow({
     width: 1320,
     height: 840,
     minWidth: 1024,
     minHeight: 680,
-    backgroundColor: '#0b0e17',
+    backgroundColor: isDark ? '#0b0e17' : '#f4f6fb',
     title: 'GalStar - Galgame 资源中转下载与启动器',
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
     titleBarOverlay: {
       color: '#00000000',
-      symbolColor: '#94a3b8',
+      symbolColor: isDark ? '#94a3b8' : '#334155',
       height: 40
     },
     ...(iconPath ? { icon: iconPath } : {}),
@@ -152,6 +185,8 @@ async function bootstrap(): Promise<void> {
     logToFile(`failed to import builtin sample source: ${err instanceof Error ? err.stack || err.message : String(err)}`)
   }
 
+  const savedTheme = db.getSettings(getDefaultSettings()).theme ?? 'dark'
+
   registerIpcHandlers({
     db,
     sourceService,
@@ -159,10 +194,17 @@ async function bootstrap(): Promise<void> {
     metadataService,
     launcherService,
     saveService,
-    getDefaultSettings
+    getDefaultSettings,
+    applyWindowTheme
   })
 
-  const win = createWindow()
+  const win = createWindow(savedTheme)
+
+  nativeTheme.on('updated', () => {
+    if (currentThemeMode === 'system') {
+      applyWindowTheme('system')
+    }
+  })
 
   // Automatically recognize and sync covers for any existing unmatched games in library
   win.webContents.once('did-finish-load', () => {
@@ -205,7 +247,8 @@ app.whenReady().then(() => {
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow()
+      const mode = db?.getSettings(getDefaultSettings()).theme ?? 'dark'
+      createWindow(mode)
     }
   })
 })

@@ -5,8 +5,24 @@ import type {
   DownloadTask,
   Game,
   RunningGameState,
-  Source
+  Source,
+  ThemeMode
 } from '../../../shared/types'
+
+function computeResolvedTheme(mode: ThemeMode): 'dark' | 'light' {
+  if (mode === 'system') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  }
+  return mode
+}
+
+function applyThemeToDocument(mode: ThemeMode): 'dark' | 'light' {
+  const resolved = computeResolvedTheme(mode)
+  const root = document.documentElement
+  root.classList.toggle('dark', resolved === 'dark')
+  root.classList.toggle('light', resolved === 'light')
+  return resolved
+}
 
 interface AppState {
   games: Game[]
@@ -14,6 +30,8 @@ interface AppState {
   downloads: DownloadTask[]
   sources: Source[]
   settings: AppSettings | null
+  themeMode: ThemeMode
+  resolvedTheme: 'dark' | 'light'
   initialized: boolean
   toast: { message: string; type: 'info' | 'success' | 'error' } | null
 
@@ -22,6 +40,7 @@ interface AppState {
   refreshDownloads: () => Promise<void>
   refreshSources: () => Promise<void>
   refreshSettings: () => Promise<void>
+  setTheme: (mode: ThemeMode) => Promise<void>
   showToast: (message: string, type?: 'info' | 'success' | 'error') => void
   clearToast: () => void
 }
@@ -35,6 +54,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   downloads: [],
   sources: [],
   settings: null,
+  themeMode: 'dark',
+  resolvedTheme: 'dark',
   initialized: false,
   toast: null,
 
@@ -65,7 +86,21 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   refreshSettings: async () => {
     const settings = await window.galstar.getSettings()
-    set({ settings })
+    const mode: ThemeMode = settings.theme ?? 'dark'
+    const resolved = applyThemeToDocument(mode)
+    set({ settings, themeMode: mode, resolvedTheme: resolved })
+  },
+
+  setTheme: async (mode: ThemeMode) => {
+    const resolved = applyThemeToDocument(mode)
+    set((state) => ({
+      themeMode: mode,
+      resolvedTheme: resolved,
+      settings: state.settings ? { ...state.settings, theme: mode } : state.settings
+    }))
+    await window.galstar.setWindowTheme(mode)
+    const updated = await window.galstar.updateSettings({ theme: mode })
+    set({ settings: updated })
   },
 
   init: async () => {
@@ -76,10 +111,31 @@ export const useAppStore = create<AppState>((set, get) => ({
       window.galstar.listSources(),
       window.galstar.getSettings()
     ])
-    set({ games, runningGames, downloads, sources, settings, initialized: true })
+    const mode: ThemeMode = settings.theme ?? 'dark'
+    const resolved = applyThemeToDocument(mode)
+    await window.galstar.setWindowTheme(mode)
+
+    set({
+      games,
+      runningGames,
+      downloads,
+      sources,
+      settings,
+      themeMode: mode,
+      resolvedTheme: resolved,
+      initialized: true
+    })
 
     if (!eventsBound) {
       eventsBound = true
+
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+      mediaQuery.addEventListener('change', () => {
+        if (get().themeMode === 'system') {
+          const nextResolved = applyThemeToDocument('system')
+          set({ resolvedTheme: nextResolved })
+        }
+      })
 
       window.galstar.onDownloadProgress((ev: DownloadProgressEvent) => {
         const exists = get().downloads.some((d) => d.id === ev.taskId)

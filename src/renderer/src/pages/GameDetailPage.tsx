@@ -291,7 +291,7 @@ export function GameDetailPage() {
             style={{ backgroundImage: `url("${backdropUrl}")` }}
           />
         )}
-        <div className="relative bg-gradient-to-b from-slate-950/40 to-[#0b0e17] px-6 py-5">
+        <div className="relative bg-gradient-to-b from-white/35 to-[#f4f6fb] px-6 py-5 dark:from-slate-950/40 dark:to-[#0b0e17]">
           <div className="app-drag mb-4 flex items-center pr-36">
             <button
               onClick={() => navigate('/')}

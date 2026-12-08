@@ -226,7 +226,7 @@ export function DiscoverPage() {
                       className="h-32 w-24 shrink-0 rounded-xl object-cover bg-slate-900"
                     />
                   ) : (
-                    <div className="flex h-32 w-24 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-900/50 to-slate-900 text-2xl font-bold text-white/25">
+                    <div className="flex h-32 w-24 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-200 to-pink-100 text-2xl font-bold text-indigo-700/35 dark:from-indigo-900/50 dark:to-slate-900 dark:text-white/25">
                       {item.title.charAt(0)}
                     </div>
                   )}

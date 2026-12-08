@@ -362,7 +362,7 @@ export function LibraryPage() {
                     <GameCover game={game} nsfwBlur={nsfwBlur} className="h-full w-full" />
 
                     <div className="absolute left-2 top-2 flex gap-1">
-                      <span className="rounded-md bg-black/65 px-2 py-0.5 text-[10px] font-medium text-slate-200 backdrop-blur-sm">
+                      <span className="keep-light rounded-md bg-black/65 px-2 py-0.5 text-[10px] font-medium text-slate-200 backdrop-blur-sm">
                         {GAME_STATUS_LABELS[game.status]}
                       </span>
                       {isRunning && (
