@@ -28,6 +28,30 @@ let db: GalStarDatabase | null = null
 let downloadService: DownloadService | null = null
 let launcherService: LauncherService | null = null
 
+function logToFile(msg: string): void {
+  try {
+    const logDir = path.join(app.getPath('userData'), 'logs')
+    fs.mkdirSync(logDir, { recursive: true })
+    const line = `[${new Date().toISOString()}] ${msg}\n`
+    fs.appendFileSync(path.join(logDir, 'main.log'), line, 'utf8')
+  } catch {
+    // silent fallback
+  }
+}
+
+process.on('uncaughtException', (err) => {
+  const detail = err instanceof Error ? err.stack || err.message : String(err)
+  console.error('[galstar] uncaughtException:', detail)
+  logToFile(`uncaughtException: ${detail}`)
+})
+
+function resolveAppIconPath(): string | undefined {
+  const candidate = app.isPackaged
+    ? path.join(process.resourcesPath, 'icon.png')
+    : path.join(app.getAppPath(), 'resources', 'icon.png')
+  return fs.existsSync(candidate) ? candidate : undefined
+}
+
 function getDefaultSettings(): AppSettings {
   return {
     downloadDir: path.join(app.getPath('downloads'), 'GalStar'),
@@ -46,6 +70,7 @@ function getDefaultSettings(): AppSettings {
 }
 
 function createWindow(): BrowserWindow {
+  const iconPath = resolveAppIconPath()
   const win = new BrowserWindow({
     width: 1320,
     height: 840,
@@ -54,6 +79,7 @@ function createWindow(): BrowserWindow {
     backgroundColor: '#0b0e17',
     title: 'GalStar - Galgame 资源中转下载与启动器',
     autoHideMenuBar: true,
+    ...(iconPath ? { icon: iconPath } : {}),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -72,6 +98,7 @@ function createWindow(): BrowserWindow {
 }
 
 async function bootstrap(): Promise<void> {
+  logToFile(`starting v${app.getVersion()} packaged=${app.isPackaged}`)
   const userData = app.getPath('userData')
   const dbPath = path.join(userData, 'galstar.db')
   const mediaDir = path.join(userData, 'media')
@@ -116,6 +143,7 @@ async function bootstrap(): Promise<void> {
     sourceService.ensureBuiltinSource(sampleSourcePath)
   } catch (err) {
     console.error('[galstar] failed to import builtin sample source:', err)
+    logToFile(`failed to import builtin sample source: ${err instanceof Error ? err.stack || err.message : String(err)}`)
   }
 
   registerIpcHandlers({
@@ -131,12 +159,16 @@ async function bootstrap(): Promise<void> {
   createWindow()
 
   const sourceCount = sourceService.listSources().length
-  console.log(`[galstar] ready, sources=${sourceCount}`)
+  const readyMsg = `[galstar] ready, sources=${sourceCount}`
+  console.log(readyMsg)
+  logToFile(readyMsg)
 }
 
 app.whenReady().then(() => {
   void bootstrap().catch((err) => {
-    console.error('[galstar] bootstrap error:', err)
+    const detail = err instanceof Error ? err.stack || err.message : String(err)
+    console.error('[galstar] bootstrap error:', detail)
+    logToFile(`bootstrap error: ${detail}`)
   })
 
   app.on('activate', () => {

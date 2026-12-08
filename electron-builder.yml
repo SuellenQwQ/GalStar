@@ -1,26 +1,25 @@
 appId: com.galstar.app
 productName: GalStar
+copyright: Copyright © 2026 GalStar
 directories:
   buildResources: resources
   output: dist
+electronDist: node_modules/electron/dist
 files:
   - out/**/*
-  - resources/**/*
-  - "!node_modules/**/*"
-  - node_modules/sql.js/**/*
-  - node_modules/7zip-bin/**/*
-  - node_modules/adm-zip/**/*
+  - package.json
+  - "!node_modules/7zip-bin/mac/**"
+  - "!node_modules/7zip-bin/linux/**"
 asarUnpack:
   - node_modules/sql.js/**/*
   - node_modules/7zip-bin/**/*
 extraResources:
   - from: resources/sources
     to: sources
+  - from: resources/icon.png
+    to: icon.png
 win:
   target:
-    - nsis
-    - dir
-  artifactName: "${productName}-${version}-win-${arch}.${ext}"
-nsis:
-  oneClick: false
-  allowToChangeInstallationDirectory: true
+    - target: zip
+      arch: [x64]
+  artifactName: "${productName}-${version}-win-x64-portable.${ext}"
