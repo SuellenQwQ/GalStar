@@ -52,8 +52,8 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto">
-      <header className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+    <div className="flex h-full flex-col">
+      <header className="app-drag flex items-center justify-between border-b border-white/10 py-4 pl-6 pr-40">
         <div className="flex items-center gap-2">
           <Settings className="h-5 w-5 text-indigo-400" />
           <div>
@@ -72,6 +72,7 @@ export function SettingsPage() {
         </button>
       </header>
 
+      <div className="flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-4xl space-y-5 p-6 pb-12">
         {/* Directories */}
         <section className="glass-card space-y-3 rounded-2xl p-5">
@@ -276,6 +277,7 @@ export function SettingsPage() {
             </div>
           </div>
         </section>
+      </div>
       </div>
     </div>
   )

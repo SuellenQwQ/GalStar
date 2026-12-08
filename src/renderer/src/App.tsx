@@ -23,6 +23,8 @@ export function App() {
       <Sidebar />
 
       <main className="relative flex-1 overflow-hidden">
+        {/* Top edge drag strip so window remains draggable even on scrolled detail views */}
+        <div className="app-drag fixed left-56 right-36 top-0 z-30 h-3" />
         <Routes>
           <Route path="/" element={<LibraryPage />} />
           <Route path="/game/:id" element={<GameDetailPage />} />

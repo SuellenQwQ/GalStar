@@ -79,6 +79,12 @@ function createWindow(): BrowserWindow {
     backgroundColor: '#0b0e17',
     title: 'GalStar - Galgame 资源中转下载与启动器',
     autoHideMenuBar: true,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: '#00000000',
+      symbolColor: '#94a3b8',
+      height: 40
+    },
     ...(iconPath ? { icon: iconPath } : {}),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),

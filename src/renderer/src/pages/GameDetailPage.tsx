@@ -292,13 +292,15 @@ export function GameDetailPage() {
           />
         )}
         <div className="relative bg-gradient-to-b from-slate-950/40 to-[#0b0e17] px-6 py-5">
-          <button
-            onClick={() => navigate('/')}
-            className="mb-4 flex items-center gap-1.5 text-xs text-slate-400 hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>返回游戏库</span>
-          </button>
+          <div className="app-drag mb-4 flex items-center pr-36">
+            <button
+              onClick={() => navigate('/')}
+              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>返回游戏库</span>
+            </button>
+          </div>
 
           <div className="flex flex-col gap-6 md:flex-row">
             <GameCover

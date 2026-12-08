@@ -155,7 +155,7 @@ export function LibraryPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
+      <header className="app-drag flex flex-wrap items-center justify-between gap-3 border-b border-white/10 py-4 pl-6 pr-40">
         <div>
           <h1 className="text-xl font-bold text-white">游戏库</h1>
           <p className="text-xs text-slate-400">共 {games.length} 部作品</p>

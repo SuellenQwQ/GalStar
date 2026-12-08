@@ -34,7 +34,7 @@ export function Sidebar() {
   return (
     <aside className="glass-panel flex h-screen w-56 shrink-0 flex-col justify-between border-r border-white/10 p-4">
       <div>
-        <div className="mb-6 flex items-center gap-2.5 px-2 pt-1">
+        <div className="app-drag mb-6 flex items-center gap-2.5 px-2 pt-1">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-pink-500 shadow-lg shadow-indigo-500/25">
             <Sparkles className="h-5 w-5 text-white" />
           </div>

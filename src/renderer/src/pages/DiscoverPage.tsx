@@ -148,7 +148,7 @@ export function DiscoverPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
+      <header className="app-drag flex flex-wrap items-center justify-between gap-3 border-b border-white/10 py-4 pl-6 pr-40">
         <div className="flex items-center gap-2">
           <Compass className="h-5 w-5 text-indigo-400" />
           <div>

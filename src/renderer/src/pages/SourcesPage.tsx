@@ -114,8 +114,8 @@ export function SourcesPage() {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto">
-      <header className="border-b border-white/10 px-6 py-4">
+    <div className="flex h-full flex-col">
+      <header className="app-drag border-b border-white/10 py-4 pl-6 pr-40">
         <div className="flex items-center gap-2">
           <Rss className="h-5 w-5 text-indigo-400" />
           <div>
@@ -127,7 +127,7 @@ export function SourcesPage() {
         </div>
       </header>
 
-      <div className="space-y-6 p-6 pb-10">
+      <div className="flex-1 space-y-6 overflow-y-auto p-6 pb-10">
         {/* Import Box */}
         <section className="glass-card rounded-2xl p-4">
           <h2 className="mb-3 text-sm font-semibold text-white">导入订阅源</h2>
