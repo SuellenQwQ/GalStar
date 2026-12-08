@@ -156,7 +156,33 @@ async function bootstrap(): Promise<void> {
     getDefaultSettings
   })
 
-  createWindow()
+  const win = createWindow()
+
+  // Automatically recognize and sync covers for any existing unmatched games in library
+  win.webContents.once('did-finish-load', () => {
+    void metadataService
+      .autoMatchMissing((r) => {
+        if (!win.isDestroyed()) {
+          if (r.matched) {
+            win.webContents.send('games:updated')
+          }
+          win.webContents.send('metadata:autoMatchDone', {
+            gameId: r.gameId,
+            matched: r.matched,
+            title: r.game?.title ?? '',
+            message: r.message
+          })
+        }
+      }, true)
+      .then((batch) => {
+        if (batch.total > 0) {
+          logToFile(`startup autoMatchMissing: matched=${batch.matched}/${batch.total}`)
+        }
+      })
+      .catch((err) => {
+        logToFile(`startup autoMatchMissing error: ${(err as Error).message}`)
+      })
+  })
 
   const sourceCount = sourceService.listSources().length
   const readyMsg = `[galstar] ready, sources=${sourceCount}`

@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   AppSettings,
+  AutoMatchDoneEvent,
   CreateDownloadTaskInput,
   CreateGameInput,
   DownloadProgressEvent,
@@ -43,6 +44,8 @@ const api: GalStarApi = {
     ipcRenderer.invoke('metadata:apply', gameId, candidate),
   fetchMetadataByIds: (vndbId?: string | null, bangumiId?: string | null) =>
     ipcRenderer.invoke('metadata:fetchByIds', vndbId, bangumiId),
+  autoMatchGame: (gameId: string) => ipcRenderer.invoke('metadata:autoMatch', gameId),
+  autoMatchMissing: () => ipcRenderer.invoke('metadata:autoMatchMissing'),
 
   // Sources
   listSources: () => ipcRenderer.invoke('sources:list'),
@@ -92,7 +95,9 @@ const api: GalStarApi = {
     subscribe<RunningGameState>('game:started', cb),
   onGameStopped: (cb: (event: GameStoppedEvent) => void) =>
     subscribe<GameStoppedEvent>('game:stopped', cb),
-  onGamesUpdated: (cb: () => void) => subscribe<void>('games:updated', () => cb())
+  onGamesUpdated: (cb: () => void) => subscribe<void>('games:updated', () => cb()),
+  onAutoMatchDone: (cb: (event: AutoMatchDoneEvent) => void) =>
+    subscribe<AutoMatchDoneEvent>('metadata:autoMatchDone', cb)
 }
 
 contextBridge.exposeInMainWorld('galstar', api)

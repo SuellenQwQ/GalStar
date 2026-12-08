@@ -252,11 +252,19 @@ export class ExtractService {
       })
     }
 
-    if ((task.vndbId || task.bangumiId) && this.metadataService) {
+    if (this.metadataService) {
       try {
-        const candidate = await this.metadataService.fetchByIds(task.vndbId, task.bangumiId)
-        if (candidate) {
-          game = await this.metadataService.applyCandidateToGame(game.id, candidate)
+        if (task.vndbId || task.bangumiId) {
+          const candidate = await this.metadataService.fetchByIds(task.vndbId, task.bangumiId)
+          if (candidate) {
+            game = await this.metadataService.applyCandidateToGame(game.id, candidate)
+          }
+        }
+        if (!game.coverPath) {
+          const matched = await this.metadataService.autoMatchGame(game.id)
+          if (matched.game) {
+            game = matched.game
+          }
         }
       } catch {
         // Non-fatal if metadata API unreachable

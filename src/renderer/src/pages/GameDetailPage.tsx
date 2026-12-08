@@ -6,6 +6,7 @@ import {
   Clock,
   FolderOpen,
   Gamepad2,
+  Loader2,
   Play,
   RotateCcw,
   Save,
@@ -48,6 +49,7 @@ export function GameDetailPage() {
   const [saveCandidates, setSaveCandidates] = useState<SaveDirCandidate[]>([])
   const [exeCandidates, setExeCandidates] = useState<ExeCandidate[]>([])
   const [showMetaModal, setShowMetaModal] = useState(false)
+  const [autoMatching, setAutoMatching] = useState(false)
   const [backupLabel, setBackupLabel] = useState('')
   const [elapsedTick, setElapsedTick] = useState(0)
 
@@ -120,6 +122,22 @@ export function GameDetailPage() {
   }
 
   const coverUrl = getMediaUrl(game.coverPath)
+  const backdropUrl = getMediaUrl(game.backdropPath) || coverUrl
+
+  const handleAutoMatch = async () => {
+    if (autoMatching) return
+    setAutoMatching(true)
+    try {
+      const res = await window.galstar.autoMatchGame(game.id)
+      await loadAll()
+      await refreshGames()
+      showToast(res.message, res.matched ? 'success' : 'info')
+    } catch (err) {
+      showToast(errMsg(err), 'error')
+    } finally {
+      setAutoMatching(false)
+    }
+  }
 
   const handleSaveLaunchConfig = async () => {
     try {
@@ -265,10 +283,12 @@ export function GameDetailPage() {
     <div className="h-full overflow-y-auto pb-12">
       {/* Hero Banner */}
       <div className="relative border-b border-white/10">
-        {coverUrl && (
+        {backdropUrl && (
           <div
-            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20 blur-2xl"
-            style={{ backgroundImage: `url("${coverUrl}")` }}
+            className={`pointer-events-none absolute inset-0 bg-cover bg-center ${
+              game.backdropPath ? 'opacity-30 blur-sm' : 'opacity-20 blur-2xl'
+            }`}
+            style={{ backgroundImage: `url("${backdropUrl}")` }}
           />
         )}
         <div className="relative bg-gradient-to-b from-slate-950/40 to-[#0b0e17] px-6 py-5">
@@ -298,11 +318,24 @@ export function GameDetailPage() {
 
                 <div className="flex items-center gap-2">
                   <button
+                    onClick={() => void handleAutoMatch()}
+                    disabled={autoMatching}
+                    className="flex items-center gap-1.5 rounded-xl bg-indigo-600/80 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+                    title="联网自动识别该游戏并同步封面与背景图"
+                  >
+                    {autoMatching ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Wand2 className="h-3.5 w-3.5" />
+                    )}
+                    <span>{autoMatching ? '识别中...' : '自动识别同步图片'}</span>
+                  </button>
+                  <button
                     onClick={() => setShowMetaModal(true)}
                     className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-medium text-indigo-300 hover:bg-white/15"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>刮削元数据</span>
+                    <span>手动刮削</span>
                   </button>
                   <button
                     onClick={() => void handleDeleteGame()}

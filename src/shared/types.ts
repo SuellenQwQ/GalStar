@@ -235,6 +235,31 @@ export interface MetadataCandidate {
   nsfw: boolean
   tags: string[]
   rating: number | null
+  /** All known alternative titles (zh / ja / en / aliases), used for matching */
+  altTitles?: string[]
+  /** A safe (non-sexual, non-violent) screenshot used as backdrop */
+  backdropUrl?: string | null
+}
+
+export interface AutoMatchResult {
+  gameId: string
+  matched: boolean
+  score: number
+  candidate: MetadataCandidate | null
+  game: Game | null
+  message: string
+}
+
+export interface AutoMatchBatchResult {
+  total: number
+  matched: number
+}
+
+export interface AutoMatchDoneEvent {
+  gameId: string
+  matched: boolean
+  title: string
+  message: string
 }
 
 export interface ExeCandidate {
@@ -277,6 +302,8 @@ export interface GalStarApi {
   searchMetadata: (query: string, provider?: 'all' | 'bangumi' | 'vndb') => Promise<MetadataCandidate[]>
   applyMetadata: (gameId: string, candidate: MetadataCandidate) => Promise<Game>
   fetchMetadataByIds: (vndbId?: string | null, bangumiId?: string | null) => Promise<MetadataCandidate | null>
+  autoMatchGame: (gameId: string) => Promise<AutoMatchResult>
+  autoMatchMissing: () => Promise<AutoMatchBatchResult>
 
   // Sources
   listSources: () => Promise<Source[]>
@@ -318,4 +345,5 @@ export interface GalStarApi {
   onGameStarted: (cb: (state: RunningGameState) => void) => () => void
   onGameStopped: (cb: (event: GameStoppedEvent) => void) => () => void
   onGamesUpdated: (cb: () => void) => () => void
+  onAutoMatchDone: (cb: (event: AutoMatchDoneEvent) => void) => () => void
 }

@@ -6,9 +6,11 @@ import {
   FolderPlus,
   LayoutGrid,
   List,
+  Loader2,
   Play,
   Plus,
-  Search
+  Search,
+  Sparkles
 } from 'lucide-react'
 import type { Game, GameStatus } from '../../../shared/types'
 import { useAppStore } from '../store/useAppStore'
@@ -34,6 +36,12 @@ export function LibraryPage() {
   const [sortBy, setSortBy] = useState<SortBy>('recent')
   const [addingWant, setAddingWant] = useState(false)
   const [newTitle, setNewTitle] = useState('')
+  const [batchMatching, setBatchMatching] = useState(false)
+
+  const missingCoverCount = useMemo(
+    () => games.filter((g) => !g.coverPath).length,
+    [games]
+  )
 
   const nsfwBlur = settings?.nsfwBlur ?? true
   const runningIds = useMemo(() => new Set(runningGames.map((r) => r.gameId)), [runningGames])
@@ -72,7 +80,7 @@ export function LibraryPage() {
       const game = await window.galstar.importLocalGameDir()
       if (game) {
         await refreshGames()
-        showToast(`已导入游戏: ${game.title}`, 'success')
+        showToast(`已导入游戏: ${game.title}，正在联网自动识别并同步图片...`, 'info')
         navigate(`/game/${game.id}`)
       }
     } catch (err) {
@@ -103,9 +111,35 @@ export function LibraryPage() {
       setNewTitle('')
       setAddingWant(false)
       await refreshGames()
-      showToast(`已添加至想玩: ${game.title}`, 'success')
+      showToast(`已添加: ${game.title}，正在联网自动识别并同步图片...`, 'info')
+      void window.galstar
+        .autoMatchGame(game.id)
+        .then(async (res) => {
+          await refreshGames()
+          showToast(res.message, res.matched ? 'success' : 'info')
+        })
+        .catch(() => {})
     } catch (err) {
       showToast(errMsg(err), 'error')
+    }
+  }
+
+  const handleBatchAutoMatch = async () => {
+    if (batchMatching) return
+    setBatchMatching(true)
+    showToast('正在联网自动识别缺少封面的游戏...', 'info')
+    try {
+      const res = await window.galstar.autoMatchMissing()
+      await refreshGames()
+      if (res.total === 0) {
+        showToast('所有游戏均已有封面图片', 'info')
+      } else {
+        showToast(`自动识别完成：成功同步 ${res.matched} / ${res.total} 部作品图片`, 'success')
+      }
+    } catch (err) {
+      showToast(errMsg(err), 'error')
+    } finally {
+      setBatchMatching(false)
     }
   }
 
@@ -128,6 +162,23 @@ export function LibraryPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {missingCoverCount > 0 && (
+            <button
+              onClick={() => void handleBatchAutoMatch()}
+              disabled={batchMatching}
+              className="flex items-center gap-1.5 rounded-xl bg-emerald-600/80 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-60"
+              title="自动联网识别缺少封面的游戏并下载封面与背景图"
+            >
+              {batchMatching ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {batchMatching ? '识别同步中...' : `自动识别补全图片 (${missingCoverCount})`}
+              </span>
+            </button>
+          )}
           <button
             onClick={() => void handleImportDir()}
             className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-500"

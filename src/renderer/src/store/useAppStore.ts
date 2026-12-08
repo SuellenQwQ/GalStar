@@ -139,6 +139,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       window.galstar.onGamesUpdated(() => {
         void get().refreshGames()
       })
+
+      window.galstar.onAutoMatchDone((ev) => {
+        void get().refreshGames()
+        get().showToast(ev.message, ev.matched ? 'success' : 'info')
+      })
     }
   }
 }))

@@ -186,7 +186,10 @@ export class SourceService {
 
   ensureBuiltinSource(builtinFilePath: string): Source | null {
     if (!fs.existsSync(builtinFilePath)) return null
-    const existing = this.db.findSourceByUrlOrPath(builtinFilePath)
+    const existing =
+      this.db.findSourceByUrlOrPath(builtinFilePath) ??
+      this.db.listSources().find((s) => s.type === 'builtin') ??
+      null
     if (existing) return existing
     return this.importFromFile(builtinFilePath, 'builtin')
   }

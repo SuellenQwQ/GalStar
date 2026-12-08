@@ -89,7 +89,27 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
       if (res.canceled || res.filePaths.length === 0) return null
       targetDir = res.filePaths[0]
     }
-    const title = path.basename(targetDir)
+    const genericSubdirs = new Set([
+      'game',
+      'games',
+      'bin',
+      'release',
+      'win32',
+      'win64',
+      'x64',
+      'x86',
+      'chs',
+      'cn',
+      'jp',
+      'data'
+    ])
+    let title = path.basename(targetDir)
+    if (genericSubdirs.has(title.toLowerCase())) {
+      const parentBase = path.basename(path.dirname(targetDir))
+      if (parentBase && !/^[a-z]:\\?$/i.test(parentBase)) {
+        title = parentBase
+      }
+    }
     const exes = detectExecutables(targetDir, title)
     const game = db.createGame({
       title,
@@ -98,6 +118,30 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
       exePath: exes[0]?.path ?? null
     })
     broadcast('games:updated')
+
+    // Automatically identify the Galgame online and sync cover/backdrop in background
+    void metadataService
+      .autoMatchGame(game.id)
+      .then((res) => {
+        if (res.matched) {
+          broadcast('games:updated')
+        }
+        broadcast('metadata:autoMatchDone', {
+          gameId: game.id,
+          matched: res.matched,
+          title: res.game?.title ?? game.title,
+          message: res.message
+        })
+      })
+      .catch((err) => {
+        broadcast('metadata:autoMatchDone', {
+          gameId: game.id,
+          matched: false,
+          title: game.title,
+          message: `自动识别失败: ${(err as Error).message}`
+        })
+      })
+
     return game
   })
 
@@ -130,6 +174,22 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
   ipcMain.handle('metadata:fetchByIds', (_e, vndbId?: string | null, bangumiId?: string | null) =>
     metadataService.fetchByIds(vndbId, bangumiId)
   )
+  ipcMain.handle('metadata:autoMatch', async (_e, gameId: string) => {
+    const res = await metadataService.autoMatchGame(gameId)
+    if (res.matched) {
+      broadcast('games:updated')
+    }
+    return res
+  })
+  ipcMain.handle('metadata:autoMatchMissing', async () => {
+    const res = await metadataService.autoMatchMissing((r) => {
+      if (r.matched) {
+        broadcast('games:updated')
+      }
+    })
+    broadcast('games:updated')
+    return res
+  })
 
   // ==================== Sources ====================
   ipcMain.handle('sources:list', () => sourceService.listSources())
