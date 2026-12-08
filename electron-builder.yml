@@ -1,0 +1,26 @@
+appId: com.galstar.app
+productName: GalStar
+directories:
+  buildResources: resources
+  output: dist
+files:
+  - out/**/*
+  - resources/**/*
+  - "!node_modules/**/*"
+  - node_modules/sql.js/**/*
+  - node_modules/7zip-bin/**/*
+  - node_modules/adm-zip/**/*
+asarUnpack:
+  - node_modules/sql.js/**/*
+  - node_modules/7zip-bin/**/*
+extraResources:
+  - from: resources/sources
+    to: sources
+win:
+  target:
+    - nsis
+    - dir
+  artifactName: "${productName}-${version}-win-${arch}.${ext}"
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
