@@ -27,7 +27,7 @@
 GalStar 提供**免安装绿色便携版**，用户无需安装 Node.js 或任何编程环境，解压即用。
 
 ### 第 1 步：下载便携压缩包
-1. 打开本项目的 GitHub 仓库主页，点击右侧栏的 **Releases**（发布版）。
+1. 直接访问本项目的发布页 👉 **[GitHub Releases 下载页面](https://github.com/SuellenQwQ/GalStar/releases)**（或在仓库主页右侧点击 **Releases**）。
 2. 在最新版本的 **Assets（附件）** 列表中，点击下载 **`GalStar-0.1.0-win-x64-portable.zip`**（注意下载带 `portable.zip` 的文件，不要点错成下方的 `Source code` 源码包）。
 3. **系统要求**：Windows 10 或 Windows 11（64 位 `x64` 系统）。
 
@@ -275,8 +275,8 @@ GalStar 本身不内置针对特定资源站的爬虫，通过导入符合 **GSP
 
 ```powershell
 # 1. 克隆仓库并进入目录
-git clone <你的仓库地址>
-cd galstar
+git clone https://github.com/SuellenQwQ/GalStar.git
+cd GalStar
 
 # 2. 安装依赖
 npm install
