@@ -58,8 +58,27 @@ interface ActiveHttpDownload {
   reason: 'pause' | 'cancel' | null
 }
 
+export interface ExternalDownloadHandle {
+  pause: () => void
+  resume: () => void
+  cancel: () => void
+}
+
+export interface ExternalDownloadRegistration {
+  task: DownloadTask
+  updateProgress: (
+    downloadedBytes: number,
+    totalBytes: number,
+    speedBytesPerSec: number,
+    etaSeconds: number | null
+  ) => void
+  complete: (finalPath?: string) => Promise<void>
+  fail: (errorMessage: string, cancelled?: boolean) => void
+}
+
 export class DownloadService extends EventEmitter {
   private readonly activeHttp = new Map<string, ActiveHttpDownload>()
+  private readonly activeExternal = new Map<string, ExternalDownloadHandle>()
   private readonly aria2Gids = new Map<string, string>()
   private aria2PollTimer: NodeJS.Timeout | null = null
   private disposed = false
@@ -83,6 +102,14 @@ export class DownloadService extends EventEmitter {
       active.abort()
     }
     this.activeHttp.clear()
+    for (const ext of this.activeExternal.values()) {
+      try {
+        ext.pause()
+      } catch {
+        // ignore
+      }
+    }
+    this.activeExternal.clear()
   }
 
   listTasks(): DownloadTask[] {
@@ -158,6 +185,86 @@ export class DownloadService extends EventEmitter {
     this.emitProgress(this.db.getDownloadTask(task.id)!)
     void this.runExtraction(task.id, password)
     return this.db.getDownloadTask(task.id)!
+  }
+
+  registerExternalDownload(input: {
+    title: string
+    url: string
+    destDir: string
+    filePath: string
+    totalBytes?: number
+    extractPassword?: string | null
+    autoExtract?: boolean
+    handle: ExternalDownloadHandle
+  }): ExternalDownloadRegistration {
+    fs.mkdirSync(input.destDir, { recursive: true })
+    const created = this.db.createDownloadTask({
+      title: input.title,
+      url: input.url,
+      engine: 'browser',
+      destDir: input.destDir,
+      filePath: input.filePath,
+      extractPassword: input.extractPassword ?? null,
+      autoExtract: input.autoExtract ?? true,
+      status: 'downloading'
+    })
+
+    const initial = this.db.updateDownloadTask(created.id, {
+      filePath: input.filePath,
+      totalBytes: input.totalBytes ?? 0,
+      status: 'downloading'
+    })
+
+    this.activeExternal.set(initial.id, input.handle)
+    this.emitProgress(initial, 0, null)
+
+    return {
+      task: initial,
+      updateProgress: (downloadedBytes, totalBytes, speedBytesPerSec, etaSeconds) => {
+        const cur = this.db.getDownloadTask(initial.id)
+        if (!cur || cur.status === 'cancelled' || cur.status === 'completed' || cur.status === 'extracted') {
+          return
+        }
+        const updated = this.db.updateDownloadTask(initial.id, {
+          downloadedBytes,
+          totalBytes: totalBytes || cur.totalBytes
+        })
+        this.emitProgress(updated, speedBytesPerSec, etaSeconds)
+      },
+      complete: async (finalPath?: string) => {
+        this.activeExternal.delete(initial.id)
+        const cur = this.db.getDownloadTask(initial.id)
+        if (!cur || cur.status === 'cancelled') return
+        const resolvedPath = finalPath || cur.filePath
+        let size = cur.totalBytes
+        if (resolvedPath && fs.existsSync(resolvedPath)) {
+          try {
+            size = fs.statSync(resolvedPath).size
+          } catch {
+            // ignore
+          }
+        }
+        const completed = this.db.updateDownloadTask(initial.id, {
+          filePath: resolvedPath,
+          downloadedBytes: size || cur.downloadedBytes,
+          totalBytes: size || cur.totalBytes,
+          status: 'completed',
+          errorMessage: null
+        })
+        this.emitProgress(completed, 0, 0)
+        await this.onDownloadFinished(completed)
+      },
+      fail: (errorMessage: string, cancelled = false) => {
+        this.activeExternal.delete(initial.id)
+        const cur = this.db.getDownloadTask(initial.id)
+        if (!cur) return
+        const next = this.db.updateDownloadTask(initial.id, {
+          status: cancelled ? 'cancelled' : 'failed',
+          errorMessage: cancelled ? null : errorMessage
+        })
+        this.emitProgress(next)
+      }
+    }
   }
 
   private getSettings(): AppSettings {
@@ -487,6 +594,8 @@ export class DownloadService extends EventEmitter {
       if (gid) {
         await this.aria2Rpc('aria2.pause', [gid]).catch(() => {})
       }
+    } else if (task.engine === 'browser') {
+      this.activeExternal.get(taskId)?.pause()
     } else {
       const active = this.activeHttp.get(taskId)
       if (active) {
@@ -513,6 +622,30 @@ export class DownloadService extends EventEmitter {
         this.ensureAria2Poller()
         return
       }
+    } else if (task.engine === 'browser') {
+      const ext = this.activeExternal.get(taskId)
+      if (ext) {
+        ext.resume()
+        const downloading = this.db.updateDownloadTask(taskId, { status: 'downloading' })
+        this.emitProgress(downloading)
+        return
+      }
+      if (/^https?:\/\//i.test(task.url)) {
+        const queued = this.db.updateDownloadTask(taskId, {
+          engine: 'http',
+          status: 'queued',
+          errorMessage: null
+        })
+        this.emitProgress(queued)
+        void this.processQueue()
+        return
+      }
+      const failed = this.db.updateDownloadTask(taskId, {
+        status: 'failed',
+        errorMessage: '浏览器会话下载流已失效，请在中转浏览器中重新点击下载'
+      })
+      this.emitProgress(failed)
+      return
     }
 
     const queued = this.db.updateDownloadTask(taskId, {
@@ -549,6 +682,12 @@ export class DownloadService extends EventEmitter {
       if (gid) {
         await this.aria2Rpc('aria2.remove', [gid]).catch(() => {})
         this.aria2Gids.delete(taskId)
+      }
+    } else if (task.engine === 'browser') {
+      const ext = this.activeExternal.get(taskId)
+      if (ext) {
+        ext.cancel()
+        this.activeExternal.delete(taskId)
       }
     } else {
       const active = this.activeHttp.get(taskId)

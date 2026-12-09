@@ -3,10 +3,12 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { spawnSync } from 'node:child_process'
 import { GalStarDatabase } from '../src/main/db/database'
 import { ExtractService } from '../src/main/services/extractService'
 import { DownloadService } from '../src/main/services/downloadService'
+import { getBundled7zaPath } from '../src/main/utils/toolPaths'
 import type { AppSettings } from '../src/shared/types'
 
 const tempDirs: string[] = []
@@ -155,6 +157,66 @@ describe('DownloadService', () => {
     expect(completed.filePath).toBeTruthy()
     const downloadedBuf = fs.readFileSync(completed.filePath!)
     expect(Buffer.compare(downloadedBuf, payload)).toBe(0)
+
+    dlService.dispose()
+    db.close()
+  })
+
+  it('registers external browser download, delegates pause/resume, and auto-extracts on completion', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'galstar-browser-dl-test-'))
+    tempDirs.push(dir)
+
+    const srcDir = path.join(dir, 'src')
+    fs.mkdirSync(srcDir, { recursive: true })
+    fs.writeFileSync(path.join(srcDir, 'RelayGame.exe'), Buffer.alloc(1024 * 64))
+
+    const archivePath = path.join(dir, 'downloads', 'RelayGame.7z')
+    fs.mkdirSync(path.dirname(archivePath), { recursive: true })
+    const pack = spawnSync(getBundled7zaPath(), ['a', '-pMYPASS', archivePath, path.join(srcDir, 'RelayGame.exe')], {
+      stdio: 'pipe'
+    })
+    expect(pack.status).toBe(0)
+
+    const settings = makeSettings(dir)
+    const db = await GalStarDatabase.open({ dbPath: path.join(dir, 'test.db') })
+    const extractService = new ExtractService(db, () => settings)
+    const dlService = new DownloadService(db, extractService, () => settings)
+
+    const pauseSpy = vi.fn()
+    const resumeSpy = vi.fn()
+    const cancelSpy = vi.fn()
+
+    const reg = dlService.registerExternalDownload({
+      title: 'RelayGame',
+      url: 'https://example.com/relay.7z',
+      destDir: settings.downloadDir,
+      filePath: archivePath,
+      totalBytes: fs.statSync(archivePath).size,
+      extractPassword: 'MYPASS',
+      autoExtract: true,
+      handle: { pause: pauseSpy, resume: resumeSpy, cancel: cancelSpy }
+    })
+
+    expect(reg.task.engine).toBe('browser')
+    expect(reg.task.status).toBe('downloading')
+
+    reg.updateProgress(512, fs.statSync(archivePath).size, 256, 2)
+    expect(db.getDownloadTask(reg.task.id)?.downloadedBytes).toBe(512)
+
+    await dlService.pauseTask(reg.task.id)
+    expect(pauseSpy).toHaveBeenCalledTimes(1)
+    expect(db.getDownloadTask(reg.task.id)?.status).toBe('paused')
+
+    await dlService.resumeTask(reg.task.id)
+    expect(resumeSpy).toHaveBeenCalledTimes(1)
+    expect(db.getDownloadTask(reg.task.id)?.status).toBe('downloading')
+
+    await reg.complete(archivePath)
+    const doneTask = db.getDownloadTask(reg.task.id)!
+    expect(doneTask.status).toBe('extracted')
+    expect(doneTask.gameId).toBeTruthy()
+    const importedGame = db.getGame(doneTask.gameId!)
+    expect(importedGame?.exePath).toContain('RelayGame.exe')
 
     dlService.dispose()
     db.close()
