@@ -1,13 +1,5 @@
 import { create } from 'zustand'
-import type {
-  AppSettings,
-  DownloadProgressEvent,
-  DownloadTask,
-  Game,
-  RunningGameState,
-  Source,
-  ThemeMode
-} from '../../../shared/types'
+import type { AppSettings, Game, RunningGameState, ThemeMode } from '../../../shared/types'
 
 function computeResolvedTheme(mode: ThemeMode): 'dark' | 'light' {
   if (mode === 'system') {
@@ -27,8 +19,6 @@ function applyThemeToDocument(mode: ThemeMode): 'dark' | 'light' {
 interface AppState {
   games: Game[]
   runningGames: RunningGameState[]
-  downloads: DownloadTask[]
-  sources: Source[]
   settings: AppSettings | null
   themeMode: ThemeMode
   resolvedTheme: 'dark' | 'light'
@@ -37,8 +27,6 @@ interface AppState {
 
   init: () => Promise<void>
   refreshGames: () => Promise<void>
-  refreshDownloads: () => Promise<void>
-  refreshSources: () => Promise<void>
   refreshSettings: () => Promise<void>
   setTheme: (mode: ThemeMode) => Promise<void>
   showToast: (message: string, type?: 'info' | 'success' | 'error') => void
@@ -51,8 +39,6 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null
 export const useAppStore = create<AppState>((set, get) => ({
   games: [],
   runningGames: [],
-  downloads: [],
-  sources: [],
   settings: null,
   themeMode: 'dark',
   resolvedTheme: 'dark',
@@ -72,16 +58,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   refreshGames: async () => {
     const games = await window.galstar.listGames()
     set({ games })
-  },
-
-  refreshDownloads: async () => {
-    const downloads = await window.galstar.listDownloads()
-    set({ downloads })
-  },
-
-  refreshSources: async () => {
-    const sources = await window.galstar.listSources()
-    set({ sources })
   },
 
   refreshSettings: async () => {
@@ -104,11 +80,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   init: async () => {
-    const [games, runningGames, downloads, sources, settings] = await Promise.all([
+    const [games, runningGames, settings] = await Promise.all([
       window.galstar.listGames(),
       window.galstar.getRunningGames(),
-      window.galstar.listDownloads(),
-      window.galstar.listSources(),
       window.galstar.getSettings()
     ])
     const mode: ThemeMode = settings.theme ?? 'dark'
@@ -118,8 +92,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       games,
       runningGames,
-      downloads,
-      sources,
       settings,
       themeMode: mode,
       resolvedTheme: resolved,
@@ -134,39 +106,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         if (get().themeMode === 'system') {
           const nextResolved = applyThemeToDocument('system')
           set({ resolvedTheme: nextResolved })
-        }
-      })
-
-      window.galstar.onDownloadProgress((ev: DownloadProgressEvent) => {
-        const exists = get().downloads.some((d) => d.id === ev.taskId)
-        if (!exists) {
-          void get().refreshDownloads()
-        } else {
-          set((state) => ({
-            downloads: state.downloads.map((d) =>
-              d.id === ev.taskId
-                ? {
-                    ...d,
-                    status: ev.status,
-                    downloadedBytes: ev.downloadedBytes,
-                    totalBytes: ev.totalBytes,
-                    speedBytesPerSec: ev.speedBytesPerSec,
-                    etaSeconds: ev.etaSeconds,
-                    errorMessage: ev.errorMessage ?? null,
-                    gameId: ev.gameId ?? d.gameId,
-                    filePath: ev.filePath ?? d.filePath,
-                    extractDir: ev.extractDir ?? d.extractDir
-                  }
-                : d
-            )
-          }))
-        }
-
-        if (ev.status === 'extracted') {
-          void get().refreshGames()
-          get().showToast('压缩包已自动解压并加入游戏库', 'success')
-        } else if (ev.status === 'need_password') {
-          get().showToast('压缩包需要输入解压密码，请前往下载队列处理', 'info')
         }
       })
 

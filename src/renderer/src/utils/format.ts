@@ -1,4 +1,4 @@
-import type { DownloadStatus, GameStatus } from '../../../shared/types'
+import type { GameStatus } from '../../../shared/types'
 
 export function getMediaUrl(coverPath: string | null | undefined): string | null {
   if (!coverPath) return null
@@ -28,16 +28,6 @@ export function formatDuration(seconds: number): string {
   return `${seconds} 秒`
 }
 
-export function formatEta(seconds: number | null | undefined): string {
-  if (seconds === null || seconds === undefined || seconds < 0) return '--'
-  if (seconds === 0) return '即将完成'
-  const h = Math.floor(seconds / 3600)
-  const m = Math.floor((seconds % 3600) / 60)
-  const s = seconds % 60
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  return `${m}:${String(s).padStart(2, '0')}`
-}
-
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '从未'
   const d = new Date(iso)
@@ -56,16 +46,4 @@ export const GAME_STATUS_LABELS: Record<GameStatus, string> = {
   playing: '游玩中',
   completed: '已通关',
   on_hold: '搁置'
-}
-
-export const DOWNLOAD_STATUS_LABELS: Record<DownloadStatus, string> = {
-  queued: '排队中',
-  downloading: '下载中',
-  paused: '已暂停',
-  completed: '已完成',
-  extracting: '解压中',
-  need_password: '需要密码',
-  extracted: '已解压入库',
-  failed: '失败',
-  cancelled: '已取消'
 }

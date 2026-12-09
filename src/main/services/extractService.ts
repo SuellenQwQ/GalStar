@@ -5,7 +5,6 @@ import type { GalStarDatabase } from '../db/database'
 import type { AppSettings, Game } from '../../shared/types'
 import { detectExecutables } from '../utils/exeDetect'
 import { resolveSevenZipBinary } from '../utils/toolPaths'
-import type { MetadataService } from './metadataService'
 
 export class NeedPasswordError extends Error {
   constructor(message = '压缩包需要解压密码或密码不正确') {
@@ -98,11 +97,20 @@ export interface ExtractResult {
   usedPassword: string | null
 }
 
+export function deriveTitleFromArchivePath(archivePath: string): string {
+  return (
+    path
+      .basename(archivePath)
+      .replace(/\.(?:7z|zip|rar)(?:\.\d{3,})?$/i, '')
+      .replace(/\.part\d+$/i, '')
+      .trim() || 'game'
+  )
+}
+
 export class ExtractService {
   constructor(
     private readonly db: GalStarDatabase,
-    private readonly getDefaultSettings: () => AppSettings,
-    private readonly metadataService?: MetadataService
+    private readonly getDefaultSettings: () => AppSettings
   ) {}
 
   private run7zExtract(
@@ -207,80 +215,45 @@ export class ExtractService {
     return extractDir
   }
 
-  async extractAndImportTask(taskId: string, overridePassword?: string): Promise<Game> {
-    const task = this.db.getDownloadTask(taskId)
-    if (!task) throw new Error(`任务不存在: ${taskId}`)
-    if (!task.filePath || !fs.existsSync(task.filePath)) {
-      throw new Error('找不到已下载的压缩包文件')
+  async extractAndImportArchive(options: {
+    archivePath: string
+    title?: string
+    password?: string | null
+  }): Promise<Game> {
+    const { archivePath } = options
+    if (!fs.existsSync(archivePath)) {
+      throw new Error(`找不到压缩包文件: ${archivePath}`)
     }
 
+    const title = options.title?.trim() || deriveTitleFromArchivePath(archivePath)
     const settings = this.db.getSettings(this.getDefaultSettings())
-    const folderName = sanitizeFolderName(task.title)
+    const folderName = sanitizeFolderName(title)
     let targetDir = path.join(settings.libraryDir, folderName)
     if (fs.existsSync(targetDir) && fs.readdirSync(targetDir).length > 0) {
-      targetDir = path.join(settings.libraryDir, `${folderName}_${task.id.slice(0, 6)}`)
+      targetDir = path.join(settings.libraryDir, `${folderName}_${Date.now().toString(36).slice(-5)}`)
     }
 
-    const passwordToTry = overridePassword !== undefined ? overridePassword : task.extractPassword
-
     const result = await this.extractArchive({
-      archivePath: task.filePath,
+      archivePath,
       destDir: targetDir,
-      password: passwordToTry,
+      password: options.password,
       commonPasswords: settings.commonPasswords,
       sevenZipPath: settings.sevenZipPath
     })
 
     const effectiveDir = this.resolveEffectiveGameDir(result.extractDir)
-    const exes = detectExecutables(effectiveDir, task.title)
+    const exes = detectExecutables(effectiveDir, title)
     const bestExe = exes[0]?.path ?? null
 
-    let game: Game
-    if (task.gameId && this.db.getGame(task.gameId)) {
-      game = this.db.updateGame(task.gameId, {
-        installDir: effectiveDir,
-        exePath: bestExe
-      })
-    } else {
-      game = this.db.createGame({
-        title: task.title,
-        vndbId: task.vndbId,
-        bangumiId: task.bangumiId,
-        status: 'want',
-        installDir: effectiveDir,
-        exePath: bestExe
-      })
-    }
-
-    if (this.metadataService) {
-      try {
-        if (task.vndbId || task.bangumiId) {
-          const candidate = await this.metadataService.fetchByIds(task.vndbId, task.bangumiId)
-          if (candidate) {
-            game = await this.metadataService.applyCandidateToGame(game.id, candidate)
-          }
-        }
-        if (!game.coverPath) {
-          const matched = await this.metadataService.autoMatchGame(game.id)
-          if (matched.game) {
-            game = matched.game
-          }
-        }
-      } catch {
-        // Non-fatal if metadata API unreachable
-      }
-    }
-
-    this.db.updateDownloadTask(taskId, {
-      status: 'extracted',
-      extractDir: effectiveDir,
-      extractPassword: result.usedPassword ?? passwordToTry ?? null,
-      gameId: game.id,
-      errorMessage: null
+    const game = this.db.createGame({
+      title,
+      status: 'want',
+      installDir: effectiveDir,
+      exePath: bestExe
     })
 
     if (settings.deleteArchiveAfterExtract) {
-      const volumes = findVolumeFiles(task.filePath)
+      const volumes = findVolumeFiles(archivePath)
       for (const vol of volumes) {
         try {
           if (fs.existsSync(vol)) fs.unlinkSync(vol)

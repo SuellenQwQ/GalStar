@@ -3,10 +3,6 @@ import { Route, Routes } from 'react-router-dom'
 import { Sidebar } from './components/Sidebar'
 import { LibraryPage } from './pages/LibraryPage'
 import { GameDetailPage } from './pages/GameDetailPage'
-import { BrowserPage } from './pages/BrowserPage'
-import { DiscoverPage } from './pages/DiscoverPage'
-import { DownloadsPage } from './pages/DownloadsPage'
-import { SourcesPage } from './pages/SourcesPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { useAppStore } from './store/useAppStore'
 
@@ -29,10 +25,6 @@ export function App() {
         <Routes>
           <Route path="/" element={<LibraryPage />} />
           <Route path="/game/:id" element={<GameDetailPage />} />
-          <Route path="/browser" element={<BrowserPage />} />
-          <Route path="/discover" element={<DiscoverPage />} />
-          <Route path="/downloads" element={<DownloadsPage />} />
-          <Route path="/sources" element={<SourcesPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
 

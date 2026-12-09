@@ -12,14 +12,9 @@ const tempDirs: string[] = []
 
 function makeSettings(dir: string, commonPasswords: string[] = []): AppSettings {
   return {
-    downloadDir: path.join(dir, 'downloads'),
     libraryDir: path.join(dir, 'games'),
     sevenZipPath: '',
     leProcPath: '',
-    aria2Enabled: false,
-    aria2RpcUrl: 'http://127.0.0.1:6800/jsonrpc',
-    aria2Secret: '',
-    maxConcurrentDownloads: 3,
     deleteArchiveAfterExtract: false,
     commonPasswords,
     nsfwBlur: true,
@@ -80,6 +75,20 @@ describe('ExtractService', () => {
     })
     expect(dictRes.usedPassword).toBe('SECRET')
     expect(fs.readFileSync(path.join(dictOut, 'hello.txt'), 'utf8')).toBe('galstar secret data')
+
+    // extractAndImportArchive creates game and detects exe
+    const exeSrc = path.join(dir, 'MyVisualNovel.exe')
+    fs.writeFileSync(exeSrc, Buffer.alloc(1024 * 64))
+    const gameArchive = path.join(dir, 'MyVisualNovel.7z')
+    const packGame = spawnSync(bin7za, ['a', '-pPASS', gameArchive, exeSrc], { stdio: 'pipe' })
+    expect(packGame.status).toBe(0)
+
+    const imported = await service.extractAndImportArchive({
+      archivePath: gameArchive,
+      password: 'PASS'
+    })
+    expect(imported.title).toBe('MyVisualNovel')
+    expect(imported.exePath).toContain('MyVisualNovel.exe')
 
     db.close()
   })

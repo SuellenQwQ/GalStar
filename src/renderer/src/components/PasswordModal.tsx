@@ -1,27 +1,34 @@
 import { useState } from 'react'
 import { KeyRound, Loader2, X } from 'lucide-react'
-import type { DownloadTask } from '../../../shared/types'
 import { useAppStore } from '../store/useAppStore'
 import { errMsg } from '../utils/errors'
 
 interface PasswordModalProps {
-  task: DownloadTask
+  filePath: string
+  title: string
   onClose: () => void
+  onImported: (gameId: string) => void
 }
 
-export function PasswordModal({ task, onClose }: PasswordModalProps) {
+export function PasswordModal({ filePath, title, onClose, onImported }: PasswordModalProps) {
   const showToast = useAppStore((s) => s.showToast)
-  const refreshDownloads = useAppStore((s) => s.refreshDownloads)
-  const [password, setPassword] = useState(task.extractPassword || '')
+  const refreshGames = useAppStore((s) => s.refreshGames)
+  const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const handleSubmit = async () => {
     if (!password) return
     setSubmitting(true)
     try {
-      await window.galstar.submitExtractPassword(task.id, password)
-      await refreshDownloads()
-      onClose()
+      const res = await window.galstar.importLocalArchive(filePath, title, password)
+      if (res.status === 'imported') {
+        await refreshGames()
+        showToast(`已解压并导入: ${res.game.title}，正在自动同步封面...`, 'success')
+        onClose()
+        onImported(res.game.id)
+      } else if (res.status === 'need_password') {
+        showToast('解压密码不正确，请重试', 'error')
+      }
     } catch (err) {
       showToast(errMsg(err), 'error')
     } finally {
@@ -35,7 +42,7 @@ export function PasswordModal({ task, onClose }: PasswordModalProps) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-base font-semibold text-white">
             <KeyRound className="h-4 w-4 text-amber-400" />
-            <span>输入解压密码</span>
+            <span>输入压缩包解压密码</span>
           </div>
           <button
             onClick={onClose}
@@ -46,7 +53,7 @@ export function PasswordModal({ task, onClose }: PasswordModalProps) {
         </div>
 
         <p className="mt-2 text-xs text-slate-400">
-          任务 <span className="text-slate-200">{task.title}</span> 的压缩包受密码保护，请输入解压密码后继续自动解压入库。
+          压缩包 <span className="text-slate-200">{title}</span> 已加密（且未命中设置中的常用密码本），请输入解压密码继续自动解压入库。
         </p>
 
         <input

@@ -14,8 +14,6 @@ asarUnpack:
   - node_modules/sql.js/**/*
   - node_modules/7zip-bin/**/*
 extraResources:
-  - from: resources/sources
-    to: sources
   - from: resources/icon.png
     to: icon.png
 win:

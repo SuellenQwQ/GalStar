@@ -14,14 +14,9 @@ function makeTempDbPath(): string {
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
-  downloadDir: 'C:\\Downloads',
   libraryDir: 'C:\\Games',
   sevenZipPath: '',
   leProcPath: '',
-  aria2Enabled: false,
-  aria2RpcUrl: 'http://127.0.0.1:6800/jsonrpc',
-  aria2Secret: '',
-  maxConcurrentDownloads: 3,
   deleteArchiveAfterExtract: false,
   commonPasswords: [],
   nsfwBlur: true,
@@ -51,7 +46,7 @@ describe('GalStarDatabase', () => {
     expect(created.tags).toEqual(['泣系', '校园'])
 
     db.updateGame(created.id, { playtimeSec: 3600, rating: 9.5 })
-    db.updateSettings({ maxConcurrentDownloads: 5, commonPasswords: ['gal123'] }, DEFAULT_SETTINGS)
+    db.updateSettings({ maxAutoBackups: 5, commonPasswords: ['gal123'] }, DEFAULT_SETTINGS)
 
     db.close()
     expect(fs.existsSync(dbPath)).toBe(true)
@@ -64,7 +59,7 @@ describe('GalStarDatabase', () => {
     expect(fetched?.rating).toBe(9.5)
 
     const settings = reopened.getSettings(DEFAULT_SETTINGS)
-    expect(settings.maxConcurrentDownloads).toBe(5)
+    expect(settings.maxAutoBackups).toBe(5)
     expect(settings.commonPasswords).toEqual(['gal123'])
     reopened.close()
   })

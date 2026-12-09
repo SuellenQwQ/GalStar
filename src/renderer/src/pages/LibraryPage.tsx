@@ -17,6 +17,7 @@ import type { Game, GameStatus, ScanRootResult } from '../../../shared/types'
 import { useAppStore } from '../store/useAppStore'
 import { GameCover } from '../components/GameCover'
 import { BatchScanModal } from '../components/BatchScanModal'
+import { PasswordModal } from '../components/PasswordModal'
 import { GAME_STATUS_LABELS, formatDuration } from '../utils/format'
 import { errMsg } from '../utils/errors'
 
@@ -28,7 +29,6 @@ export function LibraryPage() {
   const runningGames = useAppStore((s) => s.runningGames)
   const settings = useAppStore((s) => s.settings)
   const refreshGames = useAppStore((s) => s.refreshGames)
-  const refreshDownloads = useAppStore((s) => s.refreshDownloads)
   const showToast = useAppStore((s) => s.showToast)
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
@@ -41,6 +41,11 @@ export function LibraryPage() {
   const [batchMatching, setBatchMatching] = useState(false)
   const [scanningRoot, setScanningRoot] = useState(false)
   const [scanResult, setScanResult] = useState<ScanRootResult | null>(null)
+  const [extractingArchive, setExtractingArchive] = useState(false)
+  const [needPasswordArchive, setNeedPasswordArchive] = useState<{
+    filePath: string
+    title: string
+  } | null>(null)
 
   const missingCoverCount = useMemo(
     () => games.filter((g) => !g.coverPath).length,
@@ -108,15 +113,21 @@ export function LibraryPage() {
   }
 
   const handleImportArchive = async () => {
+    if (extractingArchive) return
+    setExtractingArchive(true)
     try {
-      const task = await window.galstar.importLocalArchive()
-      if (task) {
-        await refreshDownloads()
-        showToast('已加入解压队列', 'success')
-        navigate('/downloads')
+      const res = await window.galstar.importLocalArchive()
+      if (res.status === 'imported') {
+        await refreshGames()
+        showToast(`已解压并导入: ${res.game.title}，正在自动同步封面...`, 'success')
+        navigate(`/game/${res.game.id}`)
+      } else if (res.status === 'need_password') {
+        setNeedPasswordArchive({ filePath: res.filePath, title: res.title })
       }
     } catch (err) {
       showToast(errMsg(err), 'error')
+    } finally {
+      setExtractingArchive(false)
     }
   }
 
@@ -220,10 +231,15 @@ export function LibraryPage() {
           </button>
           <button
             onClick={() => void handleImportArchive()}
-            className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/15"
+            disabled={extractingArchive}
+            className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/15 disabled:opacity-60"
           >
-            <FolderArchive className="h-3.5 w-3.5" />
-            <span>导入压缩包</span>
+            {extractingArchive ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FolderArchive className="h-3.5 w-3.5" />
+            )}
+            <span>{extractingArchive ? '解压中...' : '导入压缩包'}</span>
           </button>
           <button
             onClick={() => setAddingWant((v) => !v)}
@@ -459,6 +475,15 @@ export function LibraryPage() {
           initialResult={scanResult}
           onClose={() => setScanResult(null)}
           onImported={() => void refreshGames()}
+        />
+      )}
+
+      {needPasswordArchive && (
+        <PasswordModal
+          filePath={needPasswordArchive.filePath}
+          title={needPasswordArchive.title}
+          onClose={() => setNeedPasswordArchive(null)}
+          onImported={(gameId) => navigate(`/game/${gameId}`)}
         />
       )}
     </div>

@@ -1,41 +1,15 @@
 import { NavLink } from 'react-router-dom'
-import {
-  Compass,
-  Download,
-  Gamepad2,
-  Globe,
-  Library,
-  Monitor,
-  Moon,
-  Rss,
-  Settings,
-  Sparkles,
-  Sun
-} from 'lucide-react'
+import { Gamepad2, Library, Monitor, Moon, Settings, Sparkles, Sun } from 'lucide-react'
 import type { ThemeMode } from '../../../shared/types'
 import { useAppStore } from '../store/useAppStore'
 
 export function Sidebar() {
-  const downloads = useAppStore((s) => s.downloads)
   const runningGames = useAppStore((s) => s.runningGames)
   const themeMode = useAppStore((s) => s.themeMode)
   const setTheme = useAppStore((s) => s.setTheme)
 
-  const activeDownloads = downloads.filter((d) =>
-    ['queued', 'downloading', 'extracting', 'need_password'].includes(d.status)
-  ).length
-
   const navItems = [
     { to: '/', label: '游戏库', icon: Library, end: true },
-    { to: '/browser', label: '中转浏览器', icon: Globe },
-    { to: '/discover', label: '资源探索', icon: Compass },
-    {
-      to: '/downloads',
-      label: '下载队列',
-      icon: Download,
-      badge: activeDownloads > 0 ? activeDownloads : undefined
-    },
-    { to: '/sources', label: '订阅源', icon: Rss },
     { to: '/settings', label: '系统设置', icon: Settings }
   ]
 
@@ -54,7 +28,7 @@ export function Sidebar() {
           </div>
           <div>
             <div className="text-base font-bold tracking-wide text-white">GalStar</div>
-            <div className="text-[11px] text-slate-400">资源中转 · 启动器</div>
+            <div className="text-[11px] text-slate-400">本地游戏库 · 启动器</div>
           </div>
         </div>
 
@@ -78,11 +52,6 @@ export function Sidebar() {
                   <Icon className="h-4 w-4" />
                   {item.label}
                 </span>
-                {item.badge !== undefined && (
-                  <span className="rounded-full bg-indigo-500 px-2 py-0.5 text-xs font-semibold text-white">
-                    {item.badge}
-                  </span>
-                )}
               </NavLink>
             )
           })}
@@ -90,7 +59,6 @@ export function Sidebar() {
       </div>
 
       <div className="space-y-2.5 border-t border-white/10 pt-3">
-        {/* Quick Theme Switcher */}
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-white/5 p-1 ring-1 ring-black/5 dark:ring-white/10">
           {themeOptions.map((opt) => {
             const Icon = opt.icon
@@ -121,7 +89,7 @@ export function Sidebar() {
             </div>
           </div>
         ) : (
-          <div className="px-2 text-xs text-slate-500">v0.1.3 · 纯本地桌面端</div>
+          <div className="px-2 text-xs text-slate-500">v0.2.0 · 纯本地启动器</div>
         )}
       </div>
     </aside>

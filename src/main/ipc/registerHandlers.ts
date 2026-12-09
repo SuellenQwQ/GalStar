@@ -1,22 +1,23 @@
 import path from 'node:path'
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import type { GalStarDatabase } from '../db/database'
-import type { SourceService } from '../services/sourceService'
-import type { DownloadService } from '../services/downloadService'
+import {
+  deriveTitleFromArchivePath,
+  type ExtractService,
+  NeedPasswordError
+} from '../services/extractService'
 import type { MetadataService } from '../services/metadataService'
 import type { LauncherService } from '../services/launcherService'
 import type { SaveService } from '../services/saveService'
-import type { RelayBrowserManager } from '../browser/relayBrowser'
 import { detectExecutables } from '../utils/exeDetect'
 import { scanLocalRootDirectory } from '../utils/galScanner'
 import { detectLeProcPath, resolveSevenZipBinary } from '../utils/toolPaths'
 import type {
   AppSettings,
   BatchImportItem,
-  BrowserBounds,
-  CreateDownloadTaskInput,
   CreateGameInput,
   Game,
+  ImportArchiveResult,
   MetadataCandidate,
   ThemeMode,
   UpdateGameInput
@@ -24,12 +25,10 @@ import type {
 
 export interface ServicesContext {
   db: GalStarDatabase
-  sourceService: SourceService
-  downloadService: DownloadService
+  extractService: ExtractService
   metadataService: MetadataService
   launcherService: LauncherService
   saveService: SaveService
-  relayBrowser?: RelayBrowserManager
   getDefaultSettings: () => AppSettings
   applyWindowTheme?: (mode: ThemeMode) => void
 }
@@ -45,32 +44,14 @@ function broadcast(channel: string, ...args: unknown[]): void {
 export function registerIpcHandlers(ctx: ServicesContext): void {
   const {
     db,
-    sourceService,
-    downloadService,
+    extractService,
     metadataService,
     launcherService,
     saveService,
-    relayBrowser,
     getDefaultSettings,
     applyWindowTheme
   } = ctx
 
-  if (relayBrowser) {
-    relayBrowser.on('state', (state) => {
-      broadcast('browser:state', state)
-    })
-    relayBrowser.on('downloadIntercepted', (ev) => {
-      broadcast('browser:downloadIntercepted', ev)
-    })
-  }
-
-  // Service event forwarding
-  downloadService.on('progress', (ev) => {
-    broadcast('download:progress', ev)
-  })
-  downloadService.on('gameImported', () => {
-    broadcast('games:updated')
-  })
   launcherService.on('gameStarted', (state) => {
     broadcast('game:started', state)
     broadcast('games:updated')
@@ -138,13 +119,10 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
     })
     broadcast('games:updated')
 
-    // Automatically identify the Galgame online and sync cover/backdrop in background
     void metadataService
       .autoMatchGame(game.id)
       .then((res) => {
-        if (res.matched) {
-          broadcast('games:updated')
-        }
+        if (res.matched) broadcast('games:updated')
         broadcast('metadata:autoMatchDone', {
           gameId: game.id,
           matched: res.matched,
@@ -234,7 +212,7 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
                 broadcast('games:updated')
               }
             } catch {
-              // continue batch on single-game failure
+              // continue batch
             }
             await new Promise((r) => setTimeout(r, 350))
           }
@@ -248,6 +226,62 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
       }
 
       return { imported, skipped }
+    }
+  )
+
+  ipcMain.handle(
+    'games:importArchive',
+    async (_e, filePath?: string, title?: string, password?: string): Promise<ImportArchiveResult> => {
+      let target = filePath
+      if (!target) {
+        const res = await dialog.showOpenDialog({
+          title: '选择本地游戏压缩包',
+          filters: [
+            { name: '压缩包文件', extensions: ['zip', '7z', 'rar', '001'] },
+            { name: '所有文件', extensions: ['*'] }
+          ],
+          properties: ['openFile']
+        })
+        if (res.canceled || res.filePaths.length === 0) {
+          return { status: 'cancelled' }
+        }
+        target = res.filePaths[0]
+      }
+
+      const resolvedTitle = title?.trim() || deriveTitleFromArchivePath(target)
+      try {
+        const game = await extractService.extractAndImportArchive({
+          archivePath: target,
+          title: resolvedTitle,
+          password
+        })
+        broadcast('games:updated')
+
+        void metadataService
+          .autoMatchGame(game.id)
+          .then((res) => {
+            if (res.matched) broadcast('games:updated')
+            broadcast('metadata:autoMatchDone', {
+              gameId: game.id,
+              matched: res.matched,
+              title: res.game?.title ?? game.title,
+              message: res.message
+            })
+          })
+          .catch(() => {})
+
+        return { status: 'imported', game }
+      } catch (err) {
+        if (err instanceof NeedPasswordError) {
+          return {
+            status: 'need_password',
+            filePath: target,
+            title: resolvedTitle,
+            message: err.message
+          }
+        }
+        throw err
+      }
     }
   )
 
@@ -278,106 +312,16 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
   )
   ipcMain.handle('metadata:autoMatch', async (_e, gameId: string) => {
     const res = await metadataService.autoMatchGame(gameId)
-    if (res.matched) {
-      broadcast('games:updated')
-    }
+    if (res.matched) broadcast('games:updated')
     return res
   })
   ipcMain.handle('metadata:autoMatchMissing', async () => {
     const res = await metadataService.autoMatchMissing((r) => {
-      if (r.matched) {
-        broadcast('games:updated')
-      }
+      if (r.matched) broadcast('games:updated')
     })
     broadcast('games:updated')
     return res
   })
-
-  // ==================== Sources ====================
-  ipcMain.handle('sources:list', () => sourceService.listSources())
-  ipcMain.handle('sources:importUrl', (_e, url: string) => sourceService.importFromUrl(url))
-  ipcMain.handle('sources:importFile', async (_e, filePath?: string) => {
-    let target = filePath
-    if (!target) {
-      const res = await dialog.showOpenDialog({
-        title: '选择订阅源 JSON 文件',
-        filters: [{ name: 'JSON 订阅源', extensions: ['json'] }],
-        properties: ['openFile']
-      })
-      if (res.canceled || res.filePaths.length === 0) return null
-      target = res.filePaths[0]
-    }
-    return sourceService.importFromFile(target, 'file')
-  })
-  ipcMain.handle('sources:refresh', (_e, sourceId: string) => sourceService.refreshSource(sourceId))
-  ipcMain.handle('sources:toggle', (_e, sourceId: string, enabled: boolean) =>
-    sourceService.toggleSource(sourceId, enabled)
-  )
-  ipcMain.handle('sources:delete', (_e, sourceId: string) => sourceService.deleteSource(sourceId))
-  ipcMain.handle('sources:searchItems', (_e, query: string, sourceId?: string) =>
-    sourceService.searchItems(query, sourceId)
-  )
-
-  // ==================== Downloads ====================
-  ipcMain.handle('downloads:list', () => downloadService.listTasks())
-  ipcMain.handle('downloads:create', async (_e, input: CreateDownloadTaskInput) => {
-    const settings = db.getSettings(getDefaultSettings())
-    if (input.url.trim().startsWith('magnet:') && !settings.aria2Enabled) {
-      await shell.openExternal(input.url.trim())
-      return {
-        id: `ext-${Date.now()}`,
-        title: input.title,
-        sourceId: input.sourceId ?? null,
-        sourceItemId: input.sourceItemId ?? null,
-        vndbId: input.vndbId ?? null,
-        bangumiId: input.bangumiId ?? null,
-        url: input.url,
-        engine: 'local',
-        headers: input.headers ?? {},
-        destDir: settings.downloadDir,
-        filePath: '已调用系统默认磁力客户端打开（如需内置下载请在设置中启用 Aria2）',
-        totalBytes: 0,
-        downloadedBytes: 0,
-        speedBytesPerSec: 0,
-        etaSeconds: null,
-        status: 'completed',
-        extractPassword: null,
-        autoExtract: false,
-        extractDir: null,
-        gameId: null,
-        errorMessage: null,
-        createdAt: new Date().toISOString()
-      }
-    }
-    return downloadService.createTask(input)
-  })
-  ipcMain.handle(
-    'downloads:importArchive',
-    async (_e, filePath?: string, title?: string, password?: string) => {
-      let target = filePath
-      if (!target) {
-        const res = await dialog.showOpenDialog({
-          title: '选择游戏压缩包',
-          filters: [
-            { name: '压缩包文件', extensions: ['zip', '7z', 'rar', '001'] },
-            { name: '所有文件', extensions: ['*'] }
-          ],
-          properties: ['openFile']
-        })
-        if (res.canceled || res.filePaths.length === 0) return null
-        target = res.filePaths[0]
-      }
-      return downloadService.importLocalArchive(target, title, password)
-    }
-  )
-  ipcMain.handle('downloads:pause', (_e, taskId: string) => downloadService.pauseTask(taskId))
-  ipcMain.handle('downloads:resume', (_e, taskId: string) => downloadService.resumeTask(taskId))
-  ipcMain.handle('downloads:retry', (_e, taskId: string) => downloadService.retryTask(taskId))
-  ipcMain.handle('downloads:cancel', (_e, taskId: string) => downloadService.cancelTask(taskId))
-  ipcMain.handle('downloads:delete', (_e, taskId: string) => downloadService.deleteTask(taskId))
-  ipcMain.handle('downloads:submitPassword', (_e, taskId: string, password: string) =>
-    downloadService.submitExtractPassword(taskId, password)
-  )
 
   // ==================== Saves ====================
   ipcMain.handle('saves:scan', (_e, gameId: string) => saveService.scanSaveCandidates(gameId))
@@ -430,17 +374,4 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
 
   ipcMain.handle('system:openExternal', (_e, url: string) => shell.openExternal(url))
   ipcMain.handle('system:openPath', (_e, targetPath: string) => shell.openPath(targetPath))
-
-  // ==================== Relay Browser ====================
-  ipcMain.handle('browser:navigate', (_e, url: string) => relayBrowser?.navigate(url))
-  ipcMain.handle('browser:back', () => relayBrowser?.back())
-  ipcMain.handle('browser:forward', () => relayBrowser?.forward())
-  ipcMain.handle('browser:reload', () => relayBrowser?.reload())
-  ipcMain.handle('browser:stop', () => relayBrowser?.stop())
-  ipcMain.handle('browser:setBounds', (_e, bounds: BrowserBounds) => relayBrowser?.setBounds(bounds))
-  ipcMain.handle('browser:setVisible', (_e, visible: boolean) => relayBrowser?.setVisible(visible))
-  ipcMain.handle('browser:setPresetPassword', (_e, password: string) =>
-    relayBrowser?.setPresetPassword(password)
-  )
-  ipcMain.handle('browser:getState', () => relayBrowser?.getState())
 }

@@ -10,14 +10,9 @@ const tempDirs: string[] = []
 
 function makeSettings(dir: string): AppSettings {
   return {
-    downloadDir: path.join(dir, 'downloads'),
     libraryDir: path.join(dir, 'games'),
     sevenZipPath: '',
     leProcPath: '',
-    aria2Enabled: false,
-    aria2RpcUrl: 'http://127.0.0.1:6800/jsonrpc',
-    aria2Secret: '',
-    maxConcurrentDownloads: 3,
     deleteArchiveAfterExtract: false,
     commonPasswords: [],
     nsfwBlur: true,

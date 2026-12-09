@@ -63,134 +63,6 @@ export interface PlaySession {
   durationSec: number
 }
 
-export type SourceDownloadType = 'direct' | 'magnet' | 'web'
-
-export interface SourceDownloadOption {
-  type: SourceDownloadType
-  label?: string
-  url: string
-  headers?: Record<string, string>
-  password?: string
-  extractCode?: string
-  size?: string
-}
-
-export interface Source {
-  id: string
-  name: string
-  type: 'url' | 'file' | 'builtin'
-  urlOrPath: string
-  homepage: string | null
-  icon: string | null
-  description: string | null
-  enabled: boolean
-  lastSyncedAt: string | null
-  itemCount: number
-}
-
-export interface SourceItem {
-  id: string
-  sourceId: string
-  sourceName?: string
-  externalId: string
-  title: string
-  aliases: string[]
-  vndbId: string | null
-  bangumiId: string | null
-  coverUrl: string | null
-  sizeText: string | null
-  tags: string[]
-  description: string | null
-  downloads: SourceDownloadOption[]
-}
-
-export interface GspSourceItem {
-  id: string
-  title: string
-  aliases?: string[]
-  vndbId?: string
-  bangumiId?: string
-  cover?: string
-  size?: string
-  tags?: string[]
-  description?: string
-  downloads: SourceDownloadOption[]
-}
-
-export interface GspSourceFeed {
-  gsp: 1
-  name: string
-  homepage?: string
-  icon?: string
-  description?: string
-  items: GspSourceItem[]
-}
-
-export type DownloadStatus =
-  | 'queued'
-  | 'downloading'
-  | 'paused'
-  | 'completed'
-  | 'extracting'
-  | 'need_password'
-  | 'extracted'
-  | 'failed'
-  | 'cancelled'
-
-export type DownloadEngine = 'http' | 'aria2' | 'local' | 'browser'
-
-export interface DownloadTask {
-  id: string
-  title: string
-  sourceId: string | null
-  sourceItemId: string | null
-  vndbId: string | null
-  bangumiId: string | null
-  url: string
-  engine: DownloadEngine
-  headers: Record<string, string>
-  destDir: string
-  filePath: string | null
-  totalBytes: number
-  downloadedBytes: number
-  speedBytesPerSec: number
-  etaSeconds: number | null
-  status: DownloadStatus
-  extractPassword: string | null
-  autoExtract: boolean
-  extractDir: string | null
-  gameId: string | null
-  errorMessage: string | null
-  createdAt: string
-}
-
-export interface CreateDownloadTaskInput {
-  title: string
-  url: string
-  sourceId?: string | null
-  sourceItemId?: string | null
-  vndbId?: string | null
-  bangumiId?: string | null
-  headers?: Record<string, string>
-  destDir?: string
-  extractPassword?: string | null
-  autoExtract?: boolean
-  engine?: DownloadEngine
-}
-
-export interface DownloadProgressEvent {
-  taskId: string
-  status: DownloadStatus
-  downloadedBytes: number
-  totalBytes: number
-  speedBytesPerSec: number
-  etaSeconds: number | null
-  errorMessage?: string | null
-  gameId?: string | null
-  filePath?: string | null
-  extractDir?: string | null
-}
-
 export interface SaveBackup {
   id: string
   gameId: string
@@ -210,50 +82,15 @@ export interface SaveDirCandidate {
 
 export type ThemeMode = 'dark' | 'light' | 'system'
 
-export interface BrowserBookmark {
-  id: string
-  title: string
-  url: string
-}
-
-export interface BrowserBounds {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
-export interface BrowserState {
-  url: string
-  title: string
-  canGoBack: boolean
-  canGoForward: boolean
-  isLoading: boolean
-  visible: boolean
-}
-
-export interface BrowserDownloadInterceptedEvent {
-  taskId: string
-  title: string
-  filename: string
-  url: string
-}
-
 export interface AppSettings {
   theme?: ThemeMode
-  downloadDir: string
   libraryDir: string
   sevenZipPath: string
   leProcPath: string
-  aria2Enabled: boolean
-  aria2RpcUrl: string
-  aria2Secret: string
-  maxConcurrentDownloads: number
   deleteArchiveAfterExtract: boolean
   commonPasswords: string[]
   nsfwBlur: boolean
   maxAutoBackups: number
-  browserBookmarks?: BrowserBookmark[]
 }
 
 export interface MetadataCandidate {
@@ -268,9 +105,7 @@ export interface MetadataCandidate {
   nsfw: boolean
   tags: string[]
   rating: number | null
-  /** All known alternative titles (zh / ja / en / aliases), used for matching */
   altTitles?: string[]
-  /** A safe (non-sexual, non-violent) screenshot used as backdrop */
   backdropUrl?: string | null
 }
 
@@ -336,6 +171,21 @@ export interface BatchImportResult {
   skipped: number
 }
 
+export type ImportArchiveResult =
+  | {
+      status: 'imported'
+      game: Game
+    }
+  | {
+      status: 'need_password'
+      filePath: string
+      title: string
+      message: string
+    }
+  | {
+      status: 'cancelled'
+    }
+
 export interface RunningGameState {
   gameId: string
   startedAt: string
@@ -359,6 +209,11 @@ export interface GalStarApi {
   importLocalGameDir: (dirPath?: string) => Promise<Game | null>
   scanLocalRootDir: (rootDir?: string) => Promise<ScanRootResult | null>
   batchImportGames: (items: BatchImportItem[], autoMatchMetadata?: boolean) => Promise<BatchImportResult>
+  importLocalArchive: (
+    filePath?: string,
+    title?: string,
+    password?: string
+  ) => Promise<ImportArchiveResult>
   detectExes: (dirPath: string, titleHint?: string) => Promise<ExeCandidate[]>
 
   // Launcher & Sessions
@@ -373,26 +228,6 @@ export interface GalStarApi {
   fetchMetadataByIds: (vndbId?: string | null, bangumiId?: string | null) => Promise<MetadataCandidate | null>
   autoMatchGame: (gameId: string) => Promise<AutoMatchResult>
   autoMatchMissing: () => Promise<AutoMatchBatchResult>
-
-  // Sources
-  listSources: () => Promise<Source[]>
-  importSourceFromUrl: (url: string) => Promise<Source>
-  importSourceFromFile: (filePath?: string) => Promise<Source | null>
-  refreshSource: (sourceId: string) => Promise<Source>
-  toggleSource: (sourceId: string, enabled: boolean) => Promise<void>
-  deleteSource: (sourceId: string) => Promise<void>
-  searchSourceItems: (query: string, sourceId?: string) => Promise<SourceItem[]>
-
-  // Downloads & Extraction
-  listDownloads: () => Promise<DownloadTask[]>
-  createDownload: (input: CreateDownloadTaskInput) => Promise<DownloadTask>
-  importLocalArchive: (filePath?: string, title?: string, password?: string) => Promise<DownloadTask | null>
-  pauseDownload: (taskId: string) => Promise<void>
-  resumeDownload: (taskId: string) => Promise<void>
-  retryDownload: (taskId: string) => Promise<void>
-  cancelDownload: (taskId: string) => Promise<void>
-  deleteDownload: (taskId: string) => Promise<void>
-  submitExtractPassword: (taskId: string, password: string) => Promise<void>
 
   // Saves
   scanSaveCandidates: (gameId: string) => Promise<SaveDirCandidate[]>
@@ -410,23 +245,9 @@ export interface GalStarApi {
   openExternal: (url: string) => Promise<void>
   openPath: (targetPath: string) => Promise<void>
 
-  // Relay Browser
-  browserNavigate: (url: string) => Promise<void>
-  browserBack: () => Promise<void>
-  browserForward: () => Promise<void>
-  browserReload: () => Promise<void>
-  browserStop: () => Promise<void>
-  browserSetBounds: (bounds: BrowserBounds) => Promise<void>
-  browserSetVisible: (visible: boolean) => Promise<void>
-  browserSetPresetPassword: (password: string) => Promise<void>
-  browserGetState: () => Promise<BrowserState>
-
   // Events
-  onDownloadProgress: (cb: (event: DownloadProgressEvent) => void) => () => void
   onGameStarted: (cb: (state: RunningGameState) => void) => () => void
   onGameStopped: (cb: (event: GameStoppedEvent) => void) => () => void
   onGamesUpdated: (cb: () => void) => () => void
   onAutoMatchDone: (cb: (event: AutoMatchDoneEvent) => void) => () => void
-  onBrowserState: (cb: (state: BrowserState) => void) => () => void
-  onBrowserDownloadIntercepted: (cb: (event: BrowserDownloadInterceptedEvent) => void) => () => void
 }

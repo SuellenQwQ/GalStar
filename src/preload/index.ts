@@ -3,12 +3,7 @@ import type {
   AppSettings,
   AutoMatchDoneEvent,
   BatchImportItem,
-  BrowserBounds,
-  BrowserDownloadInterceptedEvent,
-  BrowserState,
-  CreateDownloadTaskInput,
   CreateGameInput,
-  DownloadProgressEvent,
   GalStarApi,
   GameStoppedEvent,
   MetadataCandidate,
@@ -36,6 +31,8 @@ const api: GalStarApi = {
   scanLocalRootDir: (rootDir?: string) => ipcRenderer.invoke('games:scanRootDir', rootDir),
   batchImportGames: (items: BatchImportItem[], autoMatchMetadata = true) =>
     ipcRenderer.invoke('games:batchImport', items, autoMatchMetadata),
+  importLocalArchive: (filePath?: string, title?: string, password?: string) =>
+    ipcRenderer.invoke('games:importArchive', filePath, title, password),
   detectExes: (dirPath: string, titleHint?: string) =>
     ipcRenderer.invoke('games:detectExes', dirPath, titleHint),
 
@@ -55,30 +52,6 @@ const api: GalStarApi = {
   autoMatchGame: (gameId: string) => ipcRenderer.invoke('metadata:autoMatch', gameId),
   autoMatchMissing: () => ipcRenderer.invoke('metadata:autoMatchMissing'),
 
-  // Sources
-  listSources: () => ipcRenderer.invoke('sources:list'),
-  importSourceFromUrl: (url: string) => ipcRenderer.invoke('sources:importUrl', url),
-  importSourceFromFile: (filePath?: string) => ipcRenderer.invoke('sources:importFile', filePath),
-  refreshSource: (sourceId: string) => ipcRenderer.invoke('sources:refresh', sourceId),
-  toggleSource: (sourceId: string, enabled: boolean) =>
-    ipcRenderer.invoke('sources:toggle', sourceId, enabled),
-  deleteSource: (sourceId: string) => ipcRenderer.invoke('sources:delete', sourceId),
-  searchSourceItems: (query: string, sourceId?: string) =>
-    ipcRenderer.invoke('sources:searchItems', query, sourceId),
-
-  // Downloads & Extraction
-  listDownloads: () => ipcRenderer.invoke('downloads:list'),
-  createDownload: (input: CreateDownloadTaskInput) => ipcRenderer.invoke('downloads:create', input),
-  importLocalArchive: (filePath?: string, title?: string, password?: string) =>
-    ipcRenderer.invoke('downloads:importArchive', filePath, title, password),
-  pauseDownload: (taskId: string) => ipcRenderer.invoke('downloads:pause', taskId),
-  resumeDownload: (taskId: string) => ipcRenderer.invoke('downloads:resume', taskId),
-  retryDownload: (taskId: string) => ipcRenderer.invoke('downloads:retry', taskId),
-  cancelDownload: (taskId: string) => ipcRenderer.invoke('downloads:cancel', taskId),
-  deleteDownload: (taskId: string) => ipcRenderer.invoke('downloads:delete', taskId),
-  submitExtractPassword: (taskId: string, password: string) =>
-    ipcRenderer.invoke('downloads:submitPassword', taskId, password),
-
   // Saves
   scanSaveCandidates: (gameId: string) => ipcRenderer.invoke('saves:scan', gameId),
   listSaveBackups: (gameId: string) => ipcRenderer.invoke('saves:list', gameId),
@@ -97,32 +70,14 @@ const api: GalStarApi = {
   openExternal: (url: string) => ipcRenderer.invoke('system:openExternal', url),
   openPath: (targetPath: string) => ipcRenderer.invoke('system:openPath', targetPath),
 
-  // Relay Browser
-  browserNavigate: (url: string) => ipcRenderer.invoke('browser:navigate', url),
-  browserBack: () => ipcRenderer.invoke('browser:back'),
-  browserForward: () => ipcRenderer.invoke('browser:forward'),
-  browserReload: () => ipcRenderer.invoke('browser:reload'),
-  browserStop: () => ipcRenderer.invoke('browser:stop'),
-  browserSetBounds: (bounds: BrowserBounds) => ipcRenderer.invoke('browser:setBounds', bounds),
-  browserSetVisible: (visible: boolean) => ipcRenderer.invoke('browser:setVisible', visible),
-  browserSetPresetPassword: (password: string) =>
-    ipcRenderer.invoke('browser:setPresetPassword', password),
-  browserGetState: () => ipcRenderer.invoke('browser:getState'),
-
   // Events
-  onDownloadProgress: (cb: (event: DownloadProgressEvent) => void) =>
-    subscribe<DownloadProgressEvent>('download:progress', cb),
   onGameStarted: (cb: (state: RunningGameState) => void) =>
     subscribe<RunningGameState>('game:started', cb),
   onGameStopped: (cb: (event: GameStoppedEvent) => void) =>
     subscribe<GameStoppedEvent>('game:stopped', cb),
   onGamesUpdated: (cb: () => void) => subscribe<void>('games:updated', () => cb()),
   onAutoMatchDone: (cb: (event: AutoMatchDoneEvent) => void) =>
-    subscribe<AutoMatchDoneEvent>('metadata:autoMatchDone', cb),
-  onBrowserState: (cb: (state: BrowserState) => void) =>
-    subscribe<BrowserState>('browser:state', cb),
-  onBrowserDownloadIntercepted: (cb: (event: BrowserDownloadInterceptedEvent) => void) =>
-    subscribe<BrowserDownloadInterceptedEvent>('browser:downloadIntercepted', cb)
+    subscribe<AutoMatchDoneEvent>('metadata:autoMatchDone', cb)
 }
 
 contextBridge.exposeInMainWorld('galstar', api)
