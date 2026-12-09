@@ -3,6 +3,7 @@ import {
   Compass,
   Download,
   Gamepad2,
+  Globe,
   Library,
   Monitor,
   Moon,
@@ -26,6 +27,7 @@ export function Sidebar() {
 
   const navItems = [
     { to: '/', label: '游戏库', icon: Library, end: true },
+    { to: '/browser', label: '中转浏览器', icon: Globe },
     { to: '/discover', label: '资源探索', icon: Compass },
     {
       to: '/downloads',
@@ -119,7 +121,7 @@ export function Sidebar() {
             </div>
           </div>
         ) : (
-          <div className="px-2 text-xs text-slate-500">v0.1.2 · 纯本地桌面端</div>
+          <div className="px-2 text-xs text-slate-500">v0.1.3 · 纯本地桌面端</div>
         )}
       </div>
     </aside>

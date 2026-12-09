@@ -6,12 +6,14 @@ import type { DownloadService } from '../services/downloadService'
 import type { MetadataService } from '../services/metadataService'
 import type { LauncherService } from '../services/launcherService'
 import type { SaveService } from '../services/saveService'
+import type { RelayBrowserManager } from '../browser/relayBrowser'
 import { detectExecutables } from '../utils/exeDetect'
 import { scanLocalRootDirectory } from '../utils/galScanner'
 import { detectLeProcPath, resolveSevenZipBinary } from '../utils/toolPaths'
 import type {
   AppSettings,
   BatchImportItem,
+  BrowserBounds,
   CreateDownloadTaskInput,
   CreateGameInput,
   Game,
@@ -27,6 +29,7 @@ export interface ServicesContext {
   metadataService: MetadataService
   launcherService: LauncherService
   saveService: SaveService
+  relayBrowser?: RelayBrowserManager
   getDefaultSettings: () => AppSettings
   applyWindowTheme?: (mode: ThemeMode) => void
 }
@@ -47,9 +50,19 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
     metadataService,
     launcherService,
     saveService,
+    relayBrowser,
     getDefaultSettings,
     applyWindowTheme
   } = ctx
+
+  if (relayBrowser) {
+    relayBrowser.on('state', (state) => {
+      broadcast('browser:state', state)
+    })
+    relayBrowser.on('downloadIntercepted', (ev) => {
+      broadcast('browser:downloadIntercepted', ev)
+    })
+  }
 
   // Service event forwarding
   downloadService.on('progress', (ev) => {
@@ -417,4 +430,17 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
 
   ipcMain.handle('system:openExternal', (_e, url: string) => shell.openExternal(url))
   ipcMain.handle('system:openPath', (_e, targetPath: string) => shell.openPath(targetPath))
+
+  // ==================== Relay Browser ====================
+  ipcMain.handle('browser:navigate', (_e, url: string) => relayBrowser?.navigate(url))
+  ipcMain.handle('browser:back', () => relayBrowser?.back())
+  ipcMain.handle('browser:forward', () => relayBrowser?.forward())
+  ipcMain.handle('browser:reload', () => relayBrowser?.reload())
+  ipcMain.handle('browser:stop', () => relayBrowser?.stop())
+  ipcMain.handle('browser:setBounds', (_e, bounds: BrowserBounds) => relayBrowser?.setBounds(bounds))
+  ipcMain.handle('browser:setVisible', (_e, visible: boolean) => relayBrowser?.setVisible(visible))
+  ipcMain.handle('browser:setPresetPassword', (_e, password: string) =>
+    relayBrowser?.setPresetPassword(password)
+  )
+  ipcMain.handle('browser:getState', () => relayBrowser?.getState())
 }

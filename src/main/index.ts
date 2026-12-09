@@ -9,6 +9,7 @@ import { ExtractService } from './services/extractService'
 import { DownloadService } from './services/downloadService'
 import { SaveService } from './services/saveService'
 import { LauncherService } from './services/launcherService'
+import { RelayBrowserManager } from './browser/relayBrowser'
 import { registerIpcHandlers } from './ipc/registerHandlers'
 import type { AppSettings, ThemeMode } from '../shared/types'
 
@@ -27,6 +28,7 @@ protocol.registerSchemesAsPrivileged([
 let db: GalStarDatabase | null = null
 let downloadService: DownloadService | null = null
 let launcherService: LauncherService | null = null
+let relayBrowser: RelayBrowserManager | null = null
 
 function logToFile(msg: string): void {
   try {
@@ -95,7 +97,13 @@ function getDefaultSettings(): AppSettings {
     deleteArchiveAfterExtract: false,
     commonPasswords: [],
     nsfwBlur: true,
-    maxAutoBackups: 10
+    maxAutoBackups: 10,
+    browserBookmarks: [
+      { id: 'bm-itch', title: 'itch.io 免费视觉小说', url: 'https://itch.io/games/free/tag-visual-novel' },
+      { id: 'bm-github', title: 'GitHub 开源视觉小说', url: 'https://github.com/topics/renpy-visual-novels' },
+      { id: 'bm-vndb', title: 'VNDB 资料库', url: 'https://vndb.org' },
+      { id: 'bm-bgm', title: 'Bangumi 番组计划', url: 'https://bgm.tv' }
+    ]
   }
 }
 
@@ -173,6 +181,7 @@ async function bootstrap(): Promise<void> {
   downloadService = new DownloadService(db, extractService, getDefaultSettings)
   const saveService = new SaveService(db, backupsDir, getDefaultSettings)
   launcherService = new LauncherService(db, getDefaultSettings, saveService)
+  relayBrowser = new RelayBrowserManager(db, downloadService, getDefaultSettings)
 
   const sampleSourcePath = app.isPackaged
     ? path.join(process.resourcesPath, 'sources', 'sample-source.json')
@@ -194,11 +203,13 @@ async function bootstrap(): Promise<void> {
     metadataService,
     launcherService,
     saveService,
+    relayBrowser,
     getDefaultSettings,
     applyWindowTheme
   })
 
   const win = createWindow(savedTheme)
+  relayBrowser.attachToWindow(win)
 
   nativeTheme.on('updated', () => {
     if (currentThemeMode === 'system') {
@@ -254,6 +265,7 @@ app.whenReady().then(() => {
 })
 
 app.on('before-quit', () => {
+  relayBrowser?.dispose()
   launcherService?.dispose()
   downloadService?.dispose()
   db?.close()

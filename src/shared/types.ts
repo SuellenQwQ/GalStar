@@ -137,7 +137,7 @@ export type DownloadStatus =
   | 'failed'
   | 'cancelled'
 
-export type DownloadEngine = 'http' | 'aria2' | 'local'
+export type DownloadEngine = 'http' | 'aria2' | 'local' | 'browser'
 
 export interface DownloadTask {
   id: string
@@ -210,6 +210,35 @@ export interface SaveDirCandidate {
 
 export type ThemeMode = 'dark' | 'light' | 'system'
 
+export interface BrowserBookmark {
+  id: string
+  title: string
+  url: string
+}
+
+export interface BrowserBounds {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface BrowserState {
+  url: string
+  title: string
+  canGoBack: boolean
+  canGoForward: boolean
+  isLoading: boolean
+  visible: boolean
+}
+
+export interface BrowserDownloadInterceptedEvent {
+  taskId: string
+  title: string
+  filename: string
+  url: string
+}
+
 export interface AppSettings {
   theme?: ThemeMode
   downloadDir: string
@@ -224,6 +253,7 @@ export interface AppSettings {
   commonPasswords: string[]
   nsfwBlur: boolean
   maxAutoBackups: number
+  browserBookmarks?: BrowserBookmark[]
 }
 
 export interface MetadataCandidate {
@@ -380,10 +410,23 @@ export interface GalStarApi {
   openExternal: (url: string) => Promise<void>
   openPath: (targetPath: string) => Promise<void>
 
+  // Relay Browser
+  browserNavigate: (url: string) => Promise<void>
+  browserBack: () => Promise<void>
+  browserForward: () => Promise<void>
+  browserReload: () => Promise<void>
+  browserStop: () => Promise<void>
+  browserSetBounds: (bounds: BrowserBounds) => Promise<void>
+  browserSetVisible: (visible: boolean) => Promise<void>
+  browserSetPresetPassword: (password: string) => Promise<void>
+  browserGetState: () => Promise<BrowserState>
+
   // Events
   onDownloadProgress: (cb: (event: DownloadProgressEvent) => void) => () => void
   onGameStarted: (cb: (state: RunningGameState) => void) => () => void
   onGameStopped: (cb: (event: GameStoppedEvent) => void) => () => void
   onGamesUpdated: (cb: () => void) => () => void
   onAutoMatchDone: (cb: (event: AutoMatchDoneEvent) => void) => () => void
+  onBrowserState: (cb: (state: BrowserState) => void) => () => void
+  onBrowserDownloadIntercepted: (cb: (event: BrowserDownloadInterceptedEvent) => void) => () => void
 }

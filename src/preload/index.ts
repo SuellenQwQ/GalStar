@@ -3,6 +3,9 @@ import type {
   AppSettings,
   AutoMatchDoneEvent,
   BatchImportItem,
+  BrowserBounds,
+  BrowserDownloadInterceptedEvent,
+  BrowserState,
   CreateDownloadTaskInput,
   CreateGameInput,
   DownloadProgressEvent,
@@ -94,6 +97,18 @@ const api: GalStarApi = {
   openExternal: (url: string) => ipcRenderer.invoke('system:openExternal', url),
   openPath: (targetPath: string) => ipcRenderer.invoke('system:openPath', targetPath),
 
+  // Relay Browser
+  browserNavigate: (url: string) => ipcRenderer.invoke('browser:navigate', url),
+  browserBack: () => ipcRenderer.invoke('browser:back'),
+  browserForward: () => ipcRenderer.invoke('browser:forward'),
+  browserReload: () => ipcRenderer.invoke('browser:reload'),
+  browserStop: () => ipcRenderer.invoke('browser:stop'),
+  browserSetBounds: (bounds: BrowserBounds) => ipcRenderer.invoke('browser:setBounds', bounds),
+  browserSetVisible: (visible: boolean) => ipcRenderer.invoke('browser:setVisible', visible),
+  browserSetPresetPassword: (password: string) =>
+    ipcRenderer.invoke('browser:setPresetPassword', password),
+  browserGetState: () => ipcRenderer.invoke('browser:getState'),
+
   // Events
   onDownloadProgress: (cb: (event: DownloadProgressEvent) => void) =>
     subscribe<DownloadProgressEvent>('download:progress', cb),
@@ -103,7 +118,11 @@ const api: GalStarApi = {
     subscribe<GameStoppedEvent>('game:stopped', cb),
   onGamesUpdated: (cb: () => void) => subscribe<void>('games:updated', () => cb()),
   onAutoMatchDone: (cb: (event: AutoMatchDoneEvent) => void) =>
-    subscribe<AutoMatchDoneEvent>('metadata:autoMatchDone', cb)
+    subscribe<AutoMatchDoneEvent>('metadata:autoMatchDone', cb),
+  onBrowserState: (cb: (state: BrowserState) => void) =>
+    subscribe<BrowserState>('browser:state', cb),
+  onBrowserDownloadIntercepted: (cb: (event: BrowserDownloadInterceptedEvent) => void) =>
+    subscribe<BrowserDownloadInterceptedEvent>('browser:downloadIntercepted', cb)
 }
 
 contextBridge.exposeInMainWorld('galstar', api)
