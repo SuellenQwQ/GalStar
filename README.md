@@ -1,6 +1,15 @@
-# GalStar — Galgame 资源中转下载器与启动器完整使用手册
+# GalStar — Galgame 资源中转下载器与现代化游戏库启动器
 
-**GalStar** 是一款专为 Windows 打造的纯本地 Galgame / 视觉小说资源聚合中转下载器与现代化游戏库启动器，基于 **Electron + React + TypeScript + SQLite** 构建。它将「订阅源检索与网盘中转」「断点续传下载与分卷密码自动解压」「联网自动识别作品并同步封面/背景图」「Locale Emulator 转区启动与精准时长统计」「存档自动扫描与快照防丢档还原」整合在同一个沉浸式桌面客户端中。
+<p>
+  <a href="https://github.com/SuellenQwQ/GalStar/releases/latest"><img src="https://img.shields.io/github/v/release/SuellenQwQ/GalStar?style=flat-square&color=6366f1&label=Latest%20Release" alt="Latest Release" /></a>
+  <a href="https://github.com/SuellenQwQ/GalStar/releases"><img src="https://img.shields.io/github/downloads/SuellenQwQ/GalStar/total?style=flat-square&color=10b981&label=Downloads" alt="Downloads" /></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20(x64)-0ea5e9?style=flat-square" alt="Platform" />
+  <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="License" />
+</p>
+
+> **免安装绿色版一键下载**：前往 **[GitHub Releases 最新版页面](https://github.com/SuellenQwQ/GalStar/releases/latest)** 下载 `GalStar-x.y.z-win-x64-portable.zip`，解压双击 `GalStar.exe` 即可运行！
+
+**GalStar** 是一款专为 Windows 打造的纯本地 Galgame / 视觉小说资源聚合中转下载器与现代化游戏库启动器，基于 **Electron + React + TypeScript + SQLite** 构建。它将「离线引擎指纹批量扫描」「订阅源检索与网盘中转」「断点续传下载与分卷密码自动解压」「联网自动识别作品并同步封面/背景图」「暗色/亮色双主题」「Locale Emulator 转区启动与精准时长统计」「存档自动扫描与快照防丢档还原」整合在同一个沉浸式桌面客户端中。
 
 ---
 
