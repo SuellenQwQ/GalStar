@@ -11,6 +11,12 @@
 
 **GalStar** 是一款专为 Windows 打造的纯本地 Galgame / 视觉小说资源聚合中转下载器与现代化游戏库启动器，基于 **Electron + React + TypeScript + SQLite** 构建。它将「离线引擎指纹批量扫描」「订阅源检索与网盘中转」「断点续传下载与分卷密码自动解压」「联网自动识别作品并同步封面/背景图」「暗色/亮色双主题」「Locale Emulator 转区启动与精准时长统计」「存档自动扫描与快照防丢档还原」整合在同一个沉浸式桌面客户端中。
 
+## 界面预览（暗色模式 / 亮色模式）
+
+| 🌙 暗色毛玻璃模式 | ☀️ 亮色毛玻璃模式 |
+| :---: | :---: |
+| ![GalStar 暗色模式预览](docs/images/preview-dark.jpg) | ![GalStar 亮色模式预览](docs/images/preview-light.jpg) |
+
 ---
 
 ## 目录
