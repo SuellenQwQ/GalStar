@@ -1,0 +1,127 @@
+{
+  "gsp": 1,
+  "name": "Steam 免费口碑视觉小说精选源",
+  "homepage": "https://store.steampowered.com/genre/Free%20to%20Play/?flavor=visual_novel",
+  "description": "精选 Steam 平台官方免费开玩的经典视觉小说与 Galgame 作品，支持一键加入想玩库并自动匹配 VNDB 封面。",
+  "items": [
+    {
+      "id": "steam-everlasting-summer",
+      "title": "永恒的夏天 (Everlasting Summer)",
+      "aliases": ["Everlasting Summer", "Beskonechnoe leto", "Бесконечное лето"],
+      "vndbId": "v3126",
+      "size": "约 1.1 GB",
+      "tags": ["Steam免费", "穿越", "多结局", "校园"],
+      "description": "苏联夏令营题材知名免费视觉小说，拥有多条分支路线与大量玩家好评。",
+      "downloads": [
+        {
+          "type": "web",
+          "label": "Steam 免费领取页面",
+          "url": "https://store.steampowered.com/app/331470/",
+          "size": "约 1.1 GB"
+        }
+      ]
+    },
+    {
+      "id": "steam-narcissu",
+      "title": "水仙 (Narcissu 1st & 2nd)",
+      "aliases": ["Narcissu", "ナルキッソス", "水仙"],
+      "vndbId": "v10",
+      "size": "约 200 MB",
+      "tags": ["Steam免费", "短篇", "催泪", "片冈智"],
+      "description": "片冈智创作的经典短篇视觉小说合集，围绕临终病房与开往淡路岛的旅程展开。",
+      "downloads": [
+        {
+          "type": "web",
+          "label": "Steam 免费领取页面",
+          "url": "https://store.steampowered.com/app/264380/",
+          "size": "约 200 MB"
+        }
+      ]
+    },
+    {
+      "id": "steam-ddlc",
+      "title": "心跳文学部 (Doki Doki Literature Club!)",
+      "aliases": ["Doki Doki Literature Club!", "DDLC", "心动文学部"],
+      "vndbId": "v21905",
+      "size": "约 350 MB",
+      "tags": ["Steam免费", "心理", "元要素", "校园"],
+      "description": "Team Salvato 制作的超人气免费心理系视觉小说。",
+      "downloads": [
+        {
+          "type": "web",
+          "label": "Steam 免费领取页面",
+          "url": "https://store.steampowered.com/app/698780/",
+          "size": "约 350 MB"
+        }
+      ]
+    },
+    {
+      "id": "steam-cinderella-phenomenon",
+      "title": "灰姑娘现象 (Cinderella Phenomenon)",
+      "aliases": ["Cinderella Phenomenon"],
+      "vndbId": "v19912",
+      "size": "约 700 MB",
+      "tags": ["Steam免费", "奇幻", "乙女", "多结局"],
+      "description": "童话风免费视觉小说，讲述傲慢公主受到诅咒后踏上赎罪与成长之旅的故事。",
+      "downloads": [
+        {
+          "type": "web",
+          "label": "Steam 免费领取页面",
+          "url": "https://store.steampowered.com/app/568770/",
+          "size": "约 700 MB"
+        }
+      ]
+    },
+    {
+      "id": "steam-sepia-tears",
+      "title": "深褐色眼泪 (Sepia Tears)",
+      "aliases": ["Sepia Tears"],
+      "vndbId": "v8489",
+      "size": "约 400 MB",
+      "tags": ["Steam免费", "纯爱", "校园", "治愈"],
+      "description": "轻快温暖的免费校园纯爱视觉小说。",
+      "downloads": [
+        {
+          "type": "web",
+          "label": "Steam 免费领取页面",
+          "url": "https://store.steampowered.com/app/429300/",
+          "size": "约 400 MB"
+        }
+      ]
+    },
+    {
+      "id": "steam-lucid9",
+      "title": "Lucid9: Inciting Incident",
+      "aliases": ["Lucid9"],
+      "vndbId": "v16156",
+      "size": "约 600 MB",
+      "tags": ["Steam免费", "悬疑", "推理", "校园"],
+      "description": "都市悬疑推理向免费视觉小说，围绕一起连环失踪事件展开调查。",
+      "downloads": [
+        {
+          "type": "web",
+          "label": "Steam 免费领取页面",
+          "url": "https://store.steampowered.com/app/439940/",
+          "size": "约 600 MB"
+        }
+      ]
+    },
+    {
+      "id": "steam-emily-is-away",
+      "title": "Emily is Away",
+      "aliases": ["Emily is Away"],
+      "vndbId": "v18698",
+      "size": "约 150 MB",
+      "tags": ["Steam免费", "聊天界面", "短篇", "怀旧"],
+      "description": "以 2000 年代即时聊天软件界面推进剧情的高口碑免费视觉小说。",
+      "downloads": [
+        {
+          "type": "web",
+          "label": "Steam 免费领取页面",
+          "url": "https://store.steampowered.com/app/417860/",
+          "size": "约 150 MB"
+        }
+      ]
+    }
+  ]
+}
