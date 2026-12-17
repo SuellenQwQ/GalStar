@@ -249,7 +249,8 @@ export class ExtractService {
       title,
       status: 'want',
       installDir: effectiveDir,
-      exePath: bestExe
+      exePath: bestExe,
+      autoBackupSave: settings.defaultAutoBackupSave !== false
     })
 
     if (settings.deleteArchiveAfterExtract) {

@@ -1,196 +1,401 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ==================== Apple macOS Tahoe 26 Design Tokens ==================== */
+:root,
+html.dark {
+  color-scheme: dark;
+  --canvas: #0b0b0e;
+  --canvas-elevated: #16161b;
+  --surface: rgba(255, 255, 255, 0.052);
+  --surface-strong: rgba(255, 255, 255, 0.088);
+  --surface-hover: rgba(255, 255, 255, 0.105);
+  --separator: rgba(255, 255, 255, 0.09);
+  --hairline: rgba(255, 255, 255, 0.115);
+
+  --ink: rgba(255, 255, 255, 0.95);
+  --ink-secondary: rgba(235, 235, 245, 0.68);
+  --ink-tertiary: rgba(235, 235, 245, 0.45);
+  --ink-glass-muted: rgba(255, 255, 255, 0.72);
+
+  --accent: #0a84ff;
+  --accent-hover: #339cff;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+  --guard: #30d158;
+  --guard-soft: rgba(48, 209, 88, 0.18);
+  --warning: #ff9f0a;
+  --warning-soft: rgba(255, 159, 10, 0.18);
+  --danger: #ff453a;
+  --danger-soft: rgba(255, 69, 58, 0.18);
+
+  --switch-off: rgba(120, 120, 128, 0.36);
+  --input-bg: rgba(255, 255, 255, 0.072);
+  --input-border: rgba(255, 255, 255, 0.12);
+  --input-focus: rgba(10, 132, 255, 0.6);
+
+  --thumb-bg: rgba(255, 255, 255, 0.18);
+  --thumb-border: rgba(255, 255, 255, 0.22);
+  --thumb-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.48), inset 0 0.5px 0 rgba(255, 255, 255, 0.36);
+  --track-bg: rgba(255, 255, 255, 0.075);
+
+  --sidebar-active-bg: rgba(255, 255, 255, 0.14);
+  --sidebar-active-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.26), 0 4px 12px -4px rgba(0, 0, 0, 0.45);
+}
+
+html.light {
+  color-scheme: light;
+  --canvas: #f2f3f7;
+  --canvas-elevated: #ffffff;
+  --surface: #ffffff;
+  --surface-strong: rgba(0, 0, 0, 0.055);
+  --surface-hover: rgba(0, 0, 0, 0.045);
+  --separator: rgba(0, 0, 0, 0.075);
+  --hairline: rgba(0, 0, 0, 0.085);
+
+  --ink: #1d1d1f;
+  --ink-secondary: #515156;
+  --ink-tertiary: #7c7c82;
+  --ink-glass-muted: rgba(29, 29, 31, 0.68);
+
+  --accent: #007aff;
+  --accent-hover: #0066d6;
+  --accent-soft: rgba(0, 122, 255, 0.12);
+  --guard: #24b940;
+  --guard-soft: rgba(36, 185, 64, 0.14);
+  --warning: #d97706;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --danger: #e53935;
+  --danger-soft: rgba(229, 57, 53, 0.12);
+
+  --switch-off: rgba(120, 120, 128, 0.24);
+  --input-bg: rgba(0, 0, 0, 0.042);
+  --input-border: rgba(0, 0, 0, 0.1);
+  --input-focus: rgba(0, 122, 255, 0.48);
+
+  --thumb-bg: rgba(255, 255, 255, 0.96);
+  --thumb-border: rgba(255, 255, 255, 1);
+  --thumb-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  --track-bg: rgba(0, 0, 0, 0.06);
+
+  --sidebar-active-bg: rgba(255, 255, 255, 0.92);
+  --sidebar-active-shadow: 0 2px 10px -3px rgba(0, 0, 0, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
 @layer base {
-  html.dark {
-    color-scheme: dark;
-  }
-
-  html.light {
-    color-scheme: light;
-  }
-
   body {
-    font-family: "Inter", "Microsoft YaHei UI", "PingFang SC", system-ui, -apple-system, sans-serif;
-    background: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 40%),
-      radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.10), transparent 42%),
-      #0b0e17;
-    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+      "Segoe UI Variable Display", "Segoe UI Variable", "Microsoft YaHei UI", "PingFang SC",
+      system-ui, sans-serif;
+    background-color: var(--canvas);
+    color: var(--ink);
     overflow: hidden;
-    transition: background-color 0.2s ease, color 0.2s ease;
-  }
-
-  html.light body {
-    background: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.11), transparent 42%),
-      radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.08), transparent 44%),
-      #f4f6fb;
-    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transition: background-color 0.26s ease, color 0.2s ease;
   }
 
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
   }
   ::-webkit-scrollbar-track {
-    background: rgba(15, 23, 42, 0.4);
-  }
-  html.light ::-webkit-scrollbar-track {
-    background: rgba(226, 232, 240, 0.55);
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.25);
+    background: rgba(140, 140, 150, 0.3);
     border-radius: 9999px;
   }
-  html.light ::-webkit-scrollbar-thumb {
-    background: rgba(100, 116, 139, 0.32);
-  }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.45);
-  }
-  html.light ::-webkit-scrollbar-thumb:hover {
-    background: rgba(100, 116, 139, 0.5);
+    background: rgba(140, 140, 150, 0.5);
   }
 }
 
-.glass-panel {
-  background: rgba(17, 24, 39, 0.65);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+/* ==================== macOS Tahoe 26 Scroll Edge Effect ==================== */
+/* Soft progressive blur + subtle canvas fade behind the floating toolbar so scrolled posters
+   dissolve gracefully instead of slicing raw pixels above and through the glass pills. */
+.tahoe-scroll-edge {
+  position: fixed;
+  top: 0;
+  left: 244px;
+  right: 0;
+  height: 88px;
+  z-index: 20;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(11, 11, 14, 0.84) 0%,
+    rgba(11, 11, 14, 0.50) 52%,
+    rgba(11, 11, 14, 0) 100%
+  );
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  mask-image: linear-gradient(to bottom, black 0%, black 56%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 56%, transparent 100%);
 }
 
-html.light .glass-panel {
-  background: rgba(255, 255, 255, 0.84);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(15, 23, 42, 0.09);
-  box-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
+html.light .tahoe-scroll-edge {
+  background: linear-gradient(
+    to bottom,
+    rgba(242, 243, 247, 0.86) 0%,
+    rgba(242, 243, 247, 0.50) 52%,
+    rgba(242, 243, 247, 0) 100%
+  );
 }
 
-.glass-card {
-  background: rgba(30, 41, 59, 0.45);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+/* ==================== Optical Liquid Glass Interaction Helpers ==================== */
+
+.liquid-fresnel-rim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.14) 28%,
+    rgba(255, 255, 255, 0.04) 64%,
+    rgba(255, 255, 255, 0.34) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
-html.light .glass-card {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+html.light .liquid-fresnel-rim::before {
+  background: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 0.55) 32%,
+    rgba(255, 255, 255, 0.28) 66%,
+    rgba(255, 255, 255, 0.96) 100%
+  );
 }
 
-/* Light-mode surface, border, and typography adaptations */
-html.light .text-white:not(.keep-white):not([class*="bg-indigo-600"]):not([class*="bg-indigo-500"]):not([class*="bg-violet-600"]):not([class*="bg-emerald-600"]):not([class*="bg-emerald-500"]):not([class*="bg-amber-600"]):not([class*="bg-rose-600"]):not([class*="from-indigo-"]) {
-  color: #0f172a;
+.liquid-interactive {
+  --lg-mx: 50%;
+  --lg-my: 50%;
+  --lg-hover: 0;
+  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-html.light .hover\:text-white:hover {
-  color: #0f172a;
+.liquid-interactive:active {
+  transform: scale(0.975);
 }
 
-html.light .text-slate-100:not(.keep-light) {
-  color: #0f172a;
+.liquid-cursor-glint {
+  opacity: var(--lg-hover, 0);
+  background: radial-gradient(
+    180px circle at var(--lg-mx, 50%) var(--lg-my, 50%),
+    rgba(255, 255, 255, 0.22),
+    transparent 65%
+  );
+  transition: opacity 0.25s ease;
 }
 
-html.light .text-slate-200:not(.keep-light) {
-  color: #1e293b;
+html.light .liquid-cursor-glint {
+  background: radial-gradient(
+    180px circle at var(--lg-mx, 50%) var(--lg-my, 50%),
+    rgba(255, 255, 255, 0.72),
+    transparent 65%
+  );
 }
 
-html.light .hover\:text-slate-200:hover {
-  color: #0f172a;
+.liquid-segment-thumb {
+  background: var(--thumb-bg);
+  border: 0.5px solid var(--thumb-border);
+  box-shadow: var(--thumb-shadow);
+  transition:
+    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    width 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.2s ease;
 }
 
-html.light .text-slate-300:not(.keep-light) {
-  color: #334155;
+.apple-segment-track {
+  background: var(--track-bg);
+  box-shadow: inset 0 0 0 0.5px var(--separator);
 }
 
-html.light .text-slate-400:not(.keep-light) {
-  color: #64748b;
+/* ==================== Apple Native Content Surfaces ==================== */
+
+.apple-card {
+  background-color: var(--surface);
+  border: 1px solid var(--hairline);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-html.light .text-slate-500:not(.keep-light) {
-  color: #64748b;
+html.light .apple-card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 18px -12px rgba(0, 0, 0, 0.07);
 }
 
-html.light :is(input, select, textarea)[class*="bg-slate-9"] {
+.apple-list-group {
+  background-color: var(--surface);
+  border: 1px solid var(--hairline);
+  overflow: hidden;
+}
+
+html.light .apple-list-group {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 18px -12px rgba(0, 0, 0, 0.07);
+}
+
+.apple-row-divider > * + * {
+  border-top: 1px solid var(--separator);
+}
+
+/* Unified Apple Buttons with Crisp Neutral Disabled States */
+.apple-btn-primary {
+  background-color: var(--accent);
+  color: #ffffff;
+  font-weight: 500;
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.32),
+    0 4px 14px -4px rgba(10, 132, 255, 0.42);
+  transition:
+    background-color 0.18s ease,
+    transform 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 0.2s ease;
+}
+
+.apple-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.apple-btn-primary:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.apple-btn-primary:disabled {
+  background-color: var(--surface-strong);
+  color: var(--ink-tertiary);
+  box-shadow: none;
+  border: 1px solid var(--separator);
+  cursor: not-allowed;
+}
+
+.apple-btn-guard {
+  background-color: var(--guard);
+  color: #ffffff;
+  font-weight: 500;
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.32),
+    0 4px 14px -4px rgba(48, 209, 88, 0.38);
+  transition: filter 0.18s ease, transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.apple-btn-guard:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.apple-btn-guard:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.apple-btn-guard:disabled {
+  background-color: var(--surface-strong);
+  color: var(--ink-tertiary);
+  box-shadow: none;
+  border: 1px solid var(--separator);
+  cursor: not-allowed;
+}
+
+.apple-btn-subtle {
+  background-color: var(--surface-strong);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  transition:
+    background-color 0.18s ease,
+    transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.apple-btn-subtle:hover:not(:disabled) {
+  background-color: var(--surface-hover);
+}
+
+.apple-btn-subtle:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.apple-btn-subtle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Clean Apple Text Inputs & Selects */
+.apple-input {
+  background-color: var(--input-bg);
+  border: 1px solid var(--input-border);
+  color: var(--ink);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.apple-input::placeholder {
+  color: var(--ink-tertiary);
+}
+
+.apple-input:focus {
+  outline: none;
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+select.apple-input option {
+  background-color: #1c1c21;
+  color: #f5f5f7;
+}
+
+html.light select.apple-input option {
   background-color: #ffffff;
-  border-color: rgba(15, 23, 42, 0.14);
-  color: #0f172a;
+  color: #1d1d1f;
 }
 
-html.light :is(input, textarea)::placeholder {
-  color: #94a3b8;
+/* Apple TV+ Poster Elevation + Inner Hairline (prevents white covers melting into light canvas) */
+.poster-frame {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow:
+    0 12px 26px -10px rgba(0, 0, 0, 0.55),
+    0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  transition:
+    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 0.34s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-html.light :is(div, section, pre, label, button)[class*="bg-slate-9"] {
-  background-color: rgba(241, 245, 249, 0.9);
-  border-color: rgba(15, 23, 42, 0.09);
+.poster-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  pointer-events: none;
 }
 
-html.light .bg-slate-800 {
-  background-color: #e2e8f0;
+html.light .poster-frame {
+  box-shadow:
+    0 8px 22px -10px rgba(0, 0, 0, 0.18),
+    0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-html.light .border-white\/10 {
-  border-color: rgba(15, 23, 42, 0.09);
+html.light .poster-frame::after {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.09);
 }
 
-html.light .border-white\/15,
-html.light .hover\:border-white\/15:hover {
-  border-color: rgba(15, 23, 42, 0.16);
+.group:hover .poster-frame {
+  transform: translateY(-3px) scale(1.018);
+  box-shadow:
+    0 22px 42px -12px rgba(0, 0, 0, 0.7),
+    0 0 0 0.5px rgba(255, 255, 255, 0.24);
 }
 
-html.light .bg-white\/5,
-html.light .hover\:bg-white\/5:hover {
-  background-color: rgba(15, 23, 42, 0.045);
+html.light .group:hover .poster-frame {
+  box-shadow:
+    0 20px 36px -12px rgba(0, 0, 0, 0.24),
+    0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
-html.light .bg-white\/10,
-html.light .hover\:bg-white\/10:hover {
-  background-color: rgba(15, 23, 42, 0.065);
-}
-
-html.light .bg-white\/15,
-html.light .hover\:bg-white\/15:hover {
-  background-color: rgba(15, 23, 42, 0.11);
-}
-
-html.light :is(.text-indigo-300, .text-indigo-200) {
-  color: #4338ca;
-}
-
-html.light .hover\:text-indigo-200:hover {
-  color: #3730a3;
-}
-
-html.light .text-emerald-300 {
-  color: #047857;
-}
-
-html.light :is(.text-amber-300, .text-amber-200) {
-  color: #b45309;
-}
-
-html.light .text-rose-300:not(.keep-light),
-html.light .hover\:text-rose-300:hover {
-  color: #be123c;
-}
-
-html.light .text-pink-300 {
-  color: #be185d;
-}
-
-html.light .text-sky-300 {
-  color: #0369a1;
-}
-
-html.light .text-cyan-300 {
-  color: #0e7490;
-}
-
-html.light :is(.bg-black\/70, .bg-black\/75) {
-  background-color: rgba(15, 23, 42, 0.35);
-}
-
+/* Native Electron frameless drag region */
 .app-drag {
   -webkit-app-region: drag;
   user-select: none;

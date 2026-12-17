@@ -35,8 +35,8 @@ export function applyWindowTheme(mode: ThemeMode): void {
   currentThemeMode = mode
   nativeTheme.themeSource = mode
   const isDark = resolveIsDark(mode)
-  const bgColor = isDark ? '#0b0e17' : '#f4f6fb'
-  const symbolColor = isDark ? '#94a3b8' : '#334155'
+  const bgColor = isDark ? '#0b0b0e' : '#f2f3f7'
+  const symbolColor = isDark ? '#e5e5ea' : '#1d1d1f'
 
   for (const win of BrowserWindow.getAllWindows()) {
     if (win.isDestroyed()) continue
@@ -45,7 +45,7 @@ export function applyWindowTheme(mode: ThemeMode): void {
       win.setTitleBarOverlay({
         color: '#00000000',
         symbolColor,
-        height: 40
+        height: 44
       })
     } catch {
       // ignore if platform does not support titleBarOverlay
@@ -81,11 +81,16 @@ function getDefaultSettings(): AppSettings {
   return {
     theme: 'dark',
     libraryDir: path.join(app.getPath('documents'), 'GalStarGames'),
+    saveBackupsDir: '',
     sevenZipPath: '',
     leProcPath: '',
     deleteArchiveAfterExtract: false,
     commonPasswords: [],
     nsfwBlur: true,
+    defaultAutoBackupSave: true,
+    autoScanSaveOnImport: true,
+    backupBeforeLaunch: false,
+    skipUnchangedSaveBackup: true,
     maxAutoBackups: 10
   }
 }
@@ -96,18 +101,18 @@ function createWindow(initialTheme: ThemeMode = 'dark'): BrowserWindow {
   const isDark = resolveIsDark(initialTheme)
   const iconPath = resolveAppIconPath()
   const win = new BrowserWindow({
-    width: 1320,
-    height: 840,
+    width: 1340,
+    height: 860,
     minWidth: 1024,
     minHeight: 680,
-    backgroundColor: isDark ? '#0b0e17' : '#f4f6fb',
-    title: 'GalStar - Galgame 本地游戏库与启动器',
+    backgroundColor: isDark ? '#0b0b0e' : '#f2f3f7',
+    title: 'GalStar - Galgame 自动存档与液态玻璃启动器',
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
     titleBarOverlay: {
       color: '#00000000',
-      symbolColor: isDark ? '#94a3b8' : '#334155',
-      height: 40
+      symbolColor: isDark ? '#e5e5ea' : '#1d1d1f',
+      height: 44
     },
     ...(iconPath ? { icon: iconPath } : {}),
     webPreferences: {

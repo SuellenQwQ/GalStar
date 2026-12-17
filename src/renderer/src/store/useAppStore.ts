@@ -50,7 +50,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ toast: { message, type } })
     toastTimer = setTimeout(() => {
       set({ toast: null })
-    }, 3500)
+    }, 3800)
   },
 
   clearToast: () => set({ toast: null }),
@@ -116,6 +116,9 @@ export const useAppStore = create<AppState>((set, get) => ({
             running
           ]
         }))
+        if (running.preLaunchBackedUp) {
+          get().showToast('已创建启动前自动安全备份', 'success')
+        }
       })
 
       window.galstar.onGameStopped((stopped) => {
@@ -123,12 +126,15 @@ export const useAppStore = create<AppState>((set, get) => ({
           runningGames: state.runningGames.filter((r) => r.gameId !== stopped.gameId)
         }))
         void get().refreshGames()
-        get().showToast(
-          stopped.autoBackedUp
-            ? '游戏已退出，时长已记录并自动备份存档'
-            : '游戏已退出，游玩时长已记录',
-          'success'
-        )
+        if (stopped.saveAutoDetected && stopped.autoBackedUp) {
+          get().showToast('游戏已退出，已智能发现存档目录并自动完成备份', 'success')
+        } else if (stopped.autoBackedUp) {
+          get().showToast('游戏已退出，游玩时长已记录并自动备份存档', 'success')
+        } else if (stopped.backupSkippedUnchanged) {
+          get().showToast('游戏已退出，游玩时长已记录（存档未变动，跳过重复备份）', 'info')
+        } else {
+          get().showToast('游戏已退出，游玩时长已记录', 'success')
+        }
       })
 
       window.galstar.onGamesUpdated(() => {

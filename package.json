@@ -1,7 +1,7 @@
 {
   "name": "galstar",
-  "version": "0.2.0",
-  "description": "GalStar - Galgame 本地游戏库管理与现代化启动器",
+  "version": "0.3.0",
+  "description": "GalStar - Galgame 自动存档守护与 Apple 液态玻璃风格本地启动器",
   "main": "./out/main/index.js",
   "author": "GalStar",
   "license": "MIT",

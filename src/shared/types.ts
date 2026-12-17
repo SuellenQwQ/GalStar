@@ -71,13 +71,42 @@ export interface SaveBackup {
   archivePath: string
   sourceSaveDir: string
   sizeBytes: number
+  contentHash?: string | null
   createdAt: string
+}
+
+export interface SaveBackupWithGame extends SaveBackup {
+  gameTitle: string
+  gameCoverPath: string | null
 }
 
 export interface SaveDirCandidate {
   path: string
   reason: string
   fileCount: number
+  score?: number
+  modifiedRecently?: boolean
+}
+
+export interface AutoDetectSaveResult {
+  gameId: string
+  detected: boolean
+  saveDir: string | null
+  reason: string | null
+  candidates: SaveDirCandidate[]
+}
+
+export interface BatchSaveScanResult {
+  scanned: number
+  matched: number
+  enabledAutoBackup: number
+}
+
+export interface BatchBackupResult {
+  total: number
+  backedUp: number
+  skippedUnchanged: number
+  failed: number
 }
 
 export type ThemeMode = 'dark' | 'light' | 'system'
@@ -85,11 +114,16 @@ export type ThemeMode = 'dark' | 'light' | 'system'
 export interface AppSettings {
   theme?: ThemeMode
   libraryDir: string
+  saveBackupsDir?: string
   sevenZipPath: string
   leProcPath: string
   deleteArchiveAfterExtract: boolean
   commonPasswords: string[]
   nsfwBlur: boolean
+  defaultAutoBackupSave?: boolean
+  autoScanSaveOnImport?: boolean
+  backupBeforeLaunch?: boolean
+  skipUnchangedSaveBackup?: boolean
   maxAutoBackups: number
 }
 
@@ -190,6 +224,7 @@ export interface RunningGameState {
   gameId: string
   startedAt: string
   elapsedSec: number
+  preLaunchBackedUp?: boolean
 }
 
 export interface GameStoppedEvent {
@@ -197,6 +232,8 @@ export interface GameStoppedEvent {
   durationSec: number
   totalPlaytimeSec: number
   autoBackedUp: boolean
+  backupSkippedUnchanged?: boolean
+  saveAutoDetected?: string | null
 }
 
 export interface GalStarApi {
@@ -231,10 +268,16 @@ export interface GalStarApi {
 
   // Saves
   scanSaveCandidates: (gameId: string) => Promise<SaveDirCandidate[]>
+  autoDetectSaveDir: (gameId: string) => Promise<AutoDetectSaveResult>
+  autoScanAllSaveDirs: () => Promise<BatchSaveScanResult>
   listSaveBackups: (gameId: string) => Promise<SaveBackup[]>
+  listAllSaveBackups: () => Promise<SaveBackupWithGame[]>
   createSaveBackup: (gameId: string, label?: string) => Promise<SaveBackup>
+  backupAllProtectedGames: () => Promise<BatchBackupResult>
   restoreSaveBackup: (backupId: string) => Promise<void>
   deleteSaveBackup: (backupId: string) => Promise<void>
+  exportSaveBackup: (backupId: string) => Promise<string | null>
+  openBackupsFolder: (gameId?: string) => Promise<void>
 
   // Settings & System
   getSettings: () => Promise<AppSettings>

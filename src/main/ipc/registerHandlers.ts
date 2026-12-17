@@ -110,13 +110,23 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
         title = parentBase
       }
     }
+    const settings = db.getSettings(getDefaultSettings())
     const exes = detectExecutables(targetDir, title)
-    const game = db.createGame({
+    let game = db.createGame({
       title,
       status: 'want',
       installDir: targetDir,
-      exePath: exes[0]?.path ?? null
+      exePath: exes[0]?.path ?? null,
+      autoBackupSave: settings.defaultAutoBackupSave !== false
     })
+    if (settings.autoScanSaveOnImport !== false) {
+      try {
+        const det = saveService.autoDetectSaveDir(game.id)
+        if (det.detected) game = db.getGame(game.id) ?? game
+      } catch {
+        // non-fatal
+      }
+    }
     broadcast('games:updated')
 
     void metadataService
@@ -176,6 +186,9 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
           .filter((p): p is string => Boolean(p))
       )
 
+      const settings = db.getSettings(getDefaultSettings())
+      const defaultAuto = settings.defaultAutoBackupSave !== false
+      const autoScanSave = settings.autoScanSaveOnImport !== false
       const imported: Game[] = []
       let skipped = 0
 
@@ -186,12 +199,21 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
           skipped += 1
           continue
         }
-        const created = db.createGame({
+        let created = db.createGame({
           title: item.title.trim() || path.basename(item.installDir),
           status: 'want',
           installDir: item.installDir,
-          exePath: item.exePath
+          exePath: item.exePath,
+          autoBackupSave: defaultAuto
         })
+        if (autoScanSave) {
+          try {
+            const det = saveService.autoDetectSaveDir(created.id)
+            if (det.detected) created = db.getGame(created.id) ?? created
+          } catch {
+            // non-fatal
+          }
+        }
         existingDirs.add(dirKey)
         if (exeKey) existingExes.add(exeKey)
         imported.push(created)
@@ -250,11 +272,20 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
 
       const resolvedTitle = title?.trim() || deriveTitleFromArchivePath(target)
       try {
-        const game = await extractService.extractAndImportArchive({
+        let game = await extractService.extractAndImportArchive({
           archivePath: target,
           title: resolvedTitle,
           password
         })
+        const settings = db.getSettings(getDefaultSettings())
+        if (settings.autoScanSaveOnImport !== false) {
+          try {
+            const det = saveService.autoDetectSaveDir(game.id)
+            if (det.detected) game = db.getGame(game.id) ?? game
+          } catch {
+            // non-fatal
+          }
+        }
         broadcast('games:updated')
 
         void metadataService
@@ -325,12 +356,54 @@ export function registerIpcHandlers(ctx: ServicesContext): void {
 
   // ==================== Saves ====================
   ipcMain.handle('saves:scan', (_e, gameId: string) => saveService.scanSaveCandidates(gameId))
+  ipcMain.handle('saves:autoDetect', (_e, gameId: string) => {
+    const res = saveService.autoDetectSaveDir(gameId)
+    if (res.detected) broadcast('games:updated')
+    return res
+  })
+  ipcMain.handle('saves:autoScanAll', () => {
+    const res = saveService.autoScanAllSaveDirs()
+    if (res.matched > 0 || res.enabledAutoBackup > 0) broadcast('games:updated')
+    return res
+  })
   ipcMain.handle('saves:list', (_e, gameId: string) => saveService.listBackups(gameId))
-  ipcMain.handle('saves:backup', (_e, gameId: string, label?: string) =>
-    saveService.createBackup(gameId, label, false)
-  )
-  ipcMain.handle('saves:restore', (_e, backupId: string) => saveService.restoreBackup(backupId))
-  ipcMain.handle('saves:delete', (_e, backupId: string) => saveService.deleteBackup(backupId))
+  ipcMain.handle('saves:listAll', () => saveService.listAllBackups())
+  ipcMain.handle('saves:backup', (_e, gameId: string, label?: string) => {
+    const backup = saveService.createBackup(gameId, label, false)
+    broadcast('games:updated')
+    return backup
+  })
+  ipcMain.handle('saves:backupAll', () => {
+    const res = saveService.backupAllProtectedGames()
+    if (res.backedUp > 0) broadcast('games:updated')
+    return res
+  })
+  ipcMain.handle('saves:restore', (_e, backupId: string) => {
+    saveService.restoreBackup(backupId)
+    broadcast('games:updated')
+  })
+  ipcMain.handle('saves:delete', (_e, backupId: string) => {
+    saveService.deleteBackup(backupId)
+    broadcast('games:updated')
+  })
+  ipcMain.handle('saves:export', async (_e, backupId: string) => {
+    const backup = db.getSaveBackup(backupId)
+    if (!backup) throw new Error('备份记录不存在')
+    const game = db.getGame(backup.gameId)
+    const safeTitle = (game?.title || 'galstar-save').replace(/[\\/:*?"<>|]/g, '_')
+    const res = await dialog.showSaveDialog({
+      title: '导出存档快照压缩包',
+      defaultPath: `${safeTitle}_${path.basename(backup.archivePath)}`,
+      filters: [{ name: 'ZIP 压缩包', extensions: ['zip'] }]
+    })
+    if (res.canceled || !res.filePath) return null
+    return saveService.exportBackupFile(backupId, res.filePath)
+  })
+  ipcMain.handle('saves:openBackupsFolder', async (_e, gameId?: string) => {
+    const root = saveService.resolveBackupsRoot()
+    const target = gameId ? path.join(root, gameId) : root
+    await shell.openPath(target)
+  })
 
   // ==================== Settings & System ====================
   ipcMain.handle('settings:get', () => {

@@ -68,10 +68,38 @@ export class LauncherService extends EventEmitter {
     }
 
     const settings = this.db.getSettings(this.getDefaultSettings())
-    const extraArgs = splitLaunchArgs(game.launchArgs)
-    const cwd = game.installDir && fs.existsSync(game.installDir)
-      ? game.installDir
-      : path.dirname(game.exePath)
+
+    if (this.saveService) {
+      if (!game.saveDir && settings.autoScanSaveOnImport !== false) {
+        try {
+          this.saveService.autoDetectSaveDir(gameId)
+        } catch {
+          // non-fatal
+        }
+      }
+    }
+
+    const refreshedGame = this.db.getGame(gameId) ?? game
+    let preLaunchBackedUp = false
+    if (
+      this.saveService &&
+      settings.backupBeforeLaunch &&
+      refreshedGame.autoBackupSave &&
+      refreshedGame.saveDir &&
+      fs.existsSync(refreshedGame.saveDir)
+    ) {
+      try {
+        const outcome = this.saveService.createAutoBackupIfChanged(gameId, '启动前自动安全备份')
+        preLaunchBackedUp = outcome.created
+      } catch {
+        // non-fatal
+      }
+    }
+
+    const extraArgs = splitLaunchArgs(refreshedGame.launchArgs)
+    const cwd = refreshedGame.installDir && fs.existsSync(refreshedGame.installDir)
+      ? refreshedGame.installDir
+      : path.dirname(refreshedGame.exePath!)
 
     if (game.useLocaleEmulator) {
       const leProc = detectLeProcPath(settings.leProcPath)
@@ -152,7 +180,8 @@ export class LauncherService extends EventEmitter {
     const state: RunningGameState = {
       gameId,
       startedAt,
-      elapsedSec: 0
+      elapsedSec: 0,
+      preLaunchBackedUp
     }
     this.emit('gameStarted', state)
     return state
@@ -167,7 +196,7 @@ export class LauncherService extends EventEmitter {
           '-Command',
           'Get-CimInstance Win32_Process | Select-Object ProcessId,ExecutablePath | ConvertTo-Json -Compress'
         ],
-        { windowsHide: true, maxBuffer: 4 * 1024 * 1024 },
+        { windowsHide: true, timeout: 4500, maxBuffer: 4 * 1024 * 1024 },
         (err, stdout) => {
           if (err || !stdout.trim()) {
             resolve([])
@@ -235,9 +264,11 @@ export class LauncherService extends EventEmitter {
     const endedAt = new Date(endedMs).toISOString()
     const durationSec = Math.max(1, Math.round((endedMs - session.startedMs) / 1000))
 
-    const game = this.db.getGame(gameId)
+    let game = this.db.getGame(gameId)
     let totalPlaytimeSec = durationSec
     let autoBackedUp = false
+    let backupSkippedUnchanged = false
+    let saveAutoDetected: string | null = null
 
     if (game) {
       this.db.createPlaySession(gameId, session.startedAt, endedAt, durationSec)
@@ -247,12 +278,27 @@ export class LauncherService extends EventEmitter {
         lastPlayedAt: endedAt
       })
 
-      if (game.autoBackupSave && game.saveDir && this.saveService) {
-        try {
-          this.saveService.createBackup(gameId, '退出游戏自动备份', true)
-          autoBackedUp = true
-        } catch {
-          // non-fatal
+      if (game.autoBackupSave && this.saveService) {
+        if (!game.saveDir || !fs.existsSync(game.saveDir)) {
+          try {
+            const det = this.saveService.autoDetectSaveDir(gameId, { sinceMs: session.startedMs })
+            if (det.detected && det.saveDir) {
+              saveAutoDetected = det.saveDir
+              game = this.db.getGame(gameId) ?? game
+            }
+          } catch {
+            // non-fatal
+          }
+        }
+
+        if (game.saveDir && fs.existsSync(game.saveDir)) {
+          try {
+            const outcome = this.saveService.createAutoBackupIfChanged(gameId, '退出游戏自动备份')
+            autoBackedUp = outcome.created
+            backupSkippedUnchanged = outcome.reason === 'unchanged'
+          } catch {
+            // non-fatal
+          }
         }
       }
     }
@@ -261,7 +307,9 @@ export class LauncherService extends EventEmitter {
       gameId,
       durationSec,
       totalPlaytimeSec,
-      autoBackedUp
+      autoBackedUp,
+      backupSkippedUnchanged,
+      saveAutoDetected
     }
     this.emit('gameStopped', event)
   }

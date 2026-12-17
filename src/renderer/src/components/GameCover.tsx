@@ -15,9 +15,9 @@ export function GameCover({ game, nsfwBlur, className = '' }: GameCoverProps) {
   if (!url) {
     return (
       <div
-        className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-indigo-200 via-violet-100 to-pink-200 dark:from-indigo-900/70 dark:via-slate-900 dark:to-fuchsia-900/50 ${className}`}
+        className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-slate-200 to-slate-300 dark:from-[#1e1e26] dark:to-[#131318] ${className}`}
       >
-        <span className="select-none text-4xl font-bold tracking-wider text-indigo-700/35 dark:text-white/30">
+        <span className="select-none text-3xl font-semibold tracking-tight text-slate-500/45 dark:text-white/20">
           {initial}
         </span>
       </div>
@@ -25,18 +25,18 @@ export function GameCover({ game, nsfwBlur, className = '' }: GameCoverProps) {
   }
 
   return (
-    <div className={`relative overflow-hidden bg-slate-200 dark:bg-slate-900 ${className}`}>
+    <div className={`relative overflow-hidden bg-black/5 dark:bg-white/5 ${className}`}>
       <img
         src={url}
         alt={game.title}
         loading="lazy"
-        className={`h-full w-full object-cover transition-all duration-300 ${
-          shouldBlur ? 'blur-lg scale-105 hover:blur-none hover:scale-100' : ''
+        className={`h-full w-full object-cover transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          shouldBlur ? 'scale-105 blur-xl hover:scale-100 hover:blur-none' : ''
         }`}
       />
       {shouldBlur && (
-        <span className="keep-light pointer-events-none absolute bottom-2 right-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-rose-300">
-          NSFW
+        <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-md">
+          18+
         </span>
       )}
     </div>

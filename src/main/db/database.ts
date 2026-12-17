@@ -10,6 +10,7 @@ import type {
   GameStatus,
   PlaySession,
   SaveBackup,
+  SaveBackupWithGame,
   UpdateGameInput
 } from '../../shared/types'
 
@@ -193,6 +194,15 @@ export class GalStarDatabase {
 
         PRAGMA user_version = 1;
       `)
+      this.saveNow()
+    }
+
+    if (currentVersion < 2) {
+      const cols = this.queryAll<{ name: string }>('PRAGMA table_info(save_backups)')
+      if (!cols.some((c) => c.name === 'content_hash')) {
+        this.db.exec('ALTER TABLE save_backups ADD COLUMN content_hash TEXT;')
+      }
+      this.db.exec('PRAGMA user_version = 2;')
       this.saveNow()
     }
   }
@@ -444,15 +454,37 @@ export class GalStarDatabase {
       archivePath: String(row.archive_path),
       sourceSaveDir: String(row.source_save_dir),
       sizeBytes: Number(row.size_bytes ?? 0),
+      contentHash: row.content_hash ? String(row.content_hash) : null,
       createdAt: String(row.created_at)
     }
   }
 
   listSaveBackups(gameId: string): SaveBackup[] {
     return this.queryAll(
-      'SELECT * FROM save_backups WHERE game_id = ? ORDER BY created_at DESC',
+      'SELECT * FROM save_backups WHERE game_id = ? ORDER BY created_at DESC, rowid DESC',
       [gameId]
     ).map((r) => this.mapSaveBackup(r))
+  }
+
+  listAllSaveBackups(): SaveBackupWithGame[] {
+    return this.queryAll(
+      `SELECT sb.*, g.title AS game_title, g.cover_path AS game_cover_path
+       FROM save_backups sb
+       JOIN games g ON sb.game_id = g.id
+       ORDER BY sb.created_at DESC, sb.rowid DESC`
+    ).map((r) => ({
+      ...this.mapSaveBackup(r),
+      gameTitle: String(r.game_title),
+      gameCoverPath: r.game_cover_path ? String(r.game_cover_path) : null
+    }))
+  }
+
+  getLatestSaveBackup(gameId: string): SaveBackup | null {
+    const row = this.queryOne(
+      'SELECT * FROM save_backups WHERE game_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1',
+      [gameId]
+    )
+    return row ? this.mapSaveBackup(row) : null
   }
 
   getSaveBackup(id: string): SaveBackup | null {
@@ -460,12 +492,14 @@ export class GalStarDatabase {
     return row ? this.mapSaveBackup(row) : null
   }
 
-  createSaveBackupRecord(input: Omit<SaveBackup, 'id' | 'createdAt'>): SaveBackup {
+  createSaveBackupRecord(
+    input: Omit<SaveBackup, 'id' | 'createdAt' | 'contentHash'> & { contentHash?: string | null }
+  ): SaveBackup {
     const id = crypto.randomUUID()
     const createdAt = nowIso()
     this.run(
-      `INSERT INTO save_backups (id, game_id, label, is_auto, archive_path, source_save_dir, size_bytes, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO save_backups (id, game_id, label, is_auto, archive_path, source_save_dir, size_bytes, content_hash, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         input.gameId,
@@ -474,6 +508,7 @@ export class GalStarDatabase {
         input.archivePath,
         input.sourceSaveDir,
         input.sizeBytes,
+        input.contentHash ?? null,
         createdAt
       ]
     )

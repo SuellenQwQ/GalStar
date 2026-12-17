@@ -54,11 +54,17 @@ const api: GalStarApi = {
 
   // Saves
   scanSaveCandidates: (gameId: string) => ipcRenderer.invoke('saves:scan', gameId),
+  autoDetectSaveDir: (gameId: string) => ipcRenderer.invoke('saves:autoDetect', gameId),
+  autoScanAllSaveDirs: () => ipcRenderer.invoke('saves:autoScanAll'),
   listSaveBackups: (gameId: string) => ipcRenderer.invoke('saves:list', gameId),
+  listAllSaveBackups: () => ipcRenderer.invoke('saves:listAll'),
   createSaveBackup: (gameId: string, label?: string) =>
     ipcRenderer.invoke('saves:backup', gameId, label),
+  backupAllProtectedGames: () => ipcRenderer.invoke('saves:backupAll'),
   restoreSaveBackup: (backupId: string) => ipcRenderer.invoke('saves:restore', backupId),
   deleteSaveBackup: (backupId: string) => ipcRenderer.invoke('saves:delete', backupId),
+  exportSaveBackup: (backupId: string) => ipcRenderer.invoke('saves:export', backupId),
+  openBackupsFolder: (gameId?: string) => ipcRenderer.invoke('saves:openBackupsFolder', gameId),
 
   // Settings & System
   getSettings: () => ipcRenderer.invoke('settings:get'),
